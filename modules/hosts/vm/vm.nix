@@ -50,9 +50,7 @@
         -- software GL for the apps Hyprland starts (kitty and the rest)
         hl.env("LIBGL_ALWAYS_SOFTWARE", "1")
         hl.config({
-          cursor = { no_hardware_cursors = true },
-          decoration = { blur = { enabled = false }, shadow = { enabled = false } },
-          animations = { enabled = false },
+          monitor = { "Virtual-1,1920x1080@60,0x0,1" }
         })
       '';
 
