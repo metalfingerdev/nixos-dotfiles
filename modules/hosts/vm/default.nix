@@ -8,7 +8,6 @@
     modules = with self.modules.nixos; [
       vm
       admin            # CHANGE: your user module (modules/users/<you>)
-      desktop
       island-greeter
       agent
       swap
