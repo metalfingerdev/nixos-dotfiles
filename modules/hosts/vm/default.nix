@@ -9,11 +9,10 @@
       vm
       admin            # CHANGE: your user module (modules/users/<you>)
       island-greeter
-      agent
+      # agent
       swap
       desktop
       terminal
-      development
       apps
       # amdgpu
       # nvidia
