@@ -30,7 +30,7 @@
     # Check the option exists on your nixpkgs first:
     #   nix eval .#nixosConfigurations.vm.options.virtualisation.vmware.guest.enable.type
     virtualisation.vmware.guest.enable = true;
-    systemd.units."run-vmblock\\x2dfuse.mount".enable = false;
+    systemd.units."run-vmblock\\x2dfuse.mount".enable = lib.mkForce false;
 
     # ---- VMware / vmwgfx workarounds for Hyprland. VM ONLY: never copy these into shared modules,
     # or omen would lose its GPU. ----
