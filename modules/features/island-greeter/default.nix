@@ -3,6 +3,8 @@
   # Optional: the island's own login screen (config/quickshell/greeter, a Quickshell program run by greetd
   # inside cage as the greeter user) in place of ly. No host takes it by default; to try it, add
   # `island-greeter` to a host's modules list (hosts/omen), and remove it to go back to ly.
+  # On a VM whose GPU can't import Quickshell's DMA-BUFs (VMware/VirtualBox vmwgfx), set
+  # `island-greeter.softwareGL = true;` in that host.
   flake.modules.nixos.island-greeter = { config, lib, pkgs, ... }:
     let
       # WebP is a Qt image plugin that nixpkgs' quickshell lacks (features/quickshell wraps it the same way)
@@ -32,14 +34,17 @@
         done | jq -s 'sort_by(.id)' > $out
       '';
 
-      # The login screen, with a way out: if Quickshell doesn't come up (a broken QML change, no GPU for
-      # cage) or the greeter falls twice in a row, the text greeter takes over, so a bug here can never
-      # lock you out. A finished login ends the greeter with a signal, which doesn't count as a fall.
+      # Runs inside cage. It only runs the island greeter and counts how it ends; the way out is `entry`
+      # below, because a text greeter started in here would draw into the journal, not on the screen.
       start = pkgs.writeShellScript "island-greeter" ''
         export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:$PATH
         # what the greeter says goes to the journal (journalctl -b -t island-greeter): its own log
         # leaves with the greeter user's runtime folder at login
         exec 2> >(${config.systemd.package}/bin/systemd-cat -t island-greeter) 1>&2
+        ${lib.optionalString config.island-greeter.softwareGL ''
+          # Quickshell then hands cage plain shared-memory buffers, not DMA-BUFs the GPU can't import
+          export LIBGL_ALWAYS_SOFTWARE=1
+        ''}
         export GREETER_USER=${user}
         export GREETER_USERS='${builtins.toJSON users}'
         export GREETER_SESSIONS=${sessions}
@@ -47,15 +52,7 @@
         run=''${XDG_RUNTIME_DIR:?}
         export GREETER_READY="$run/island-greeter-ready"
         falls="$run/island-greeter-falls"
-        text() {
-          exec ${lib.getExe pkgs.tuigreet} --time --remember --asterisks --cmd "${lib.concatStringsSep " " sessionCommand}"
-        }
         rm -f "$GREETER_READY"
-        if [ "$(cat "$falls" 2> /dev/null || echo 0)" -ge 2 ]; then
-          rm -f "$falls"
-          echo "island-greeter: it fell twice, the text greeter instead" >&2
-          text
-        fi
         ${quickshell}/bin/quickshell -p ${inputs.quickshell}/greeter &
         pid=$!
         for _ in $(seq 100); do
@@ -72,28 +69,49 @@
           esac
           exit "$status"
         fi
-        echo "island-greeter: Quickshell didn't come up, the text greeter instead" >&2
+        echo "island-greeter: Quickshell didn't come up" >&2
         kill "$pid" 2> /dev/null
         wait "$pid" 2> /dev/null
-        text
+        echo $(( $(cat "$falls" 2> /dev/null || echo 0) + 1 )) > "$falls"
+        exit 1
+      '';
+
+      # What greetd runs, straight on the VT. After two falls the text greeter takes over here, outside
+      # cage, so it can draw on the screen: a bug in the island greeter can never lock you out. The count
+      # lives in the greeter user's runtime folder, which goes when a login ends, so the next login starts
+      # with the island greeter again.
+      entry = pkgs.writeShellScript "island-greeter-entry" ''
+        export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:$PATH
+        run=''${XDG_RUNTIME_DIR:?}
+        falls="$run/island-greeter-falls"
+        if [ "$(cat "$falls" 2> /dev/null || echo 0)" -ge 2 ]; then
+          echo "island-greeter: it fell twice, the text greeter instead" \
+            | ${config.systemd.package}/bin/systemd-cat -t island-greeter
+          exec ${lib.getExe pkgs.tuigreet} --time --remember --asterisks --cmd "${lib.concatStringsSep " " sessionCommand}"
+        fi
+        # cage gives the greeter a Wayland session of its own, on every screen; software rendering is
+        # allowed: a slow login screen beats none
+        exec ${pkgs.dbus}/bin/dbus-run-session ${pkgs.coreutils}/bin/env WLR_RENDERER_ALLOW_SOFTWARE=1 ${lib.getExe pkgs.cage} -s -d -m extend -- ${start}
       '';
     in {
-      services.displayManager.ly.enable = lib.mkForce false;
-      services.greetd = {
-        enable = true;
-        settings.default_session = {
-          # cage gives the greeter a Wayland session of its own, on every screen; software rendering is
-          # allowed: a slow login screen beats none
-          command = "${pkgs.dbus}/bin/dbus-run-session ${pkgs.coreutils}/bin/env WLR_RENDERER_ALLOW_SOFTWARE=1 ${lib.getExe pkgs.cage} -s -d -m extend -- ${start}";
-          user = "greeter";
-        };
-      };
-      # Where the island leaves what you chose for the login screen (Settings, Lock screen): the greeter user
-      # can't open your home, so the pictures are copied here, by you, with no root. Empty or missing, the
-      # shipped pictures show.
-      systemd.tmpfiles.rules = [ "d /var/lib/island-greeter 0755 ${user} users -" ];
+      options.island-greeter.softwareGL = lib.mkEnableOption "software GL for the greeter's Quickshell (for VMs whose GPU can't import its DMA-BUFs)";
 
-      # the keyring unlocks with the login password, as it does under ly
-      security.pam.services.greetd.enableGnomeKeyring = true;
+      config = {
+        services.displayManager.ly.enable = lib.mkForce false;
+        services.greetd = {
+          enable = true;
+          settings.default_session = {
+            command = "${entry}";
+            user = "greeter";
+          };
+        };
+        # Where the island leaves what you chose for the login screen (Settings, Lock screen): the greeter user
+        # can't open your home, so the pictures are copied here, by you, with no root. Empty or missing, the
+        # shipped pictures show.
+        systemd.tmpfiles.rules = [ "d /var/lib/island-greeter 0755 ${user} users -" ];
+
+        # the keyring unlocks with the login password, as it does under ly
+        security.pam.services.greetd.enableGnomeKeyring = true;
+      };
     };
 }
