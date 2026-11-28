@@ -31,6 +31,7 @@
     #   nix eval .#nixosConfigurations.vm.options.virtualisation.vmware.guest.enable.type
     virtualisation.vmware.guest.enable = true;
     systemd.units."run-vmblock\\x2dfuse.mount".enable = lib.mkForce false;
+    island-greeter.softwareGL = true;
 
     # ---- VMware / vmwgfx workarounds for Hyprland. VM ONLY: never copy these into shared modules,
     # or omen would lose its GPU. ----
