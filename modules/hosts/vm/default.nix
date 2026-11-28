@@ -11,6 +11,7 @@
       island-greeter
       agent
       swap
+      development
       desktop
       terminal
       apps
