@@ -26,13 +26,40 @@
     # Dual-booting Windows: it keeps the hardware clock in local time, so each OS shifts the other's.
     # time.hardwareClockInLocalTime = true;
 
-    # This machine's monitors and keyboard, for whoever logs in, as Hyprland Lua that hypr's monitors.lua
-    # and input.lua load (the hypr repo's hyprland.lua explains). Without them Hyprland picks
-    # each screen's preferred mode and a US layout.
-    # home-manager.sharedModules = [ {
-    #   xdg.configFile."hypr-host/monitors.lua".text = ''hl.monitor({ output = "eDP-1", mode = "1920x1080@144", position = "0x0", scale = "1" })'';
-    #   xdg.configFile."hypr-host/input.lua".text = ''hl.config({ input = { kb_layout = "de", kb_options = "caps:swapescape" } })'';
-    # } ];
+    # VMware guest tools (open-vm-tools): clipboard, auto-resize, shared folders.
+    # Check the option exists on your nixpkgs first:
+    #   nix eval .#nixosConfigurations.vm.options.virtualisation.vmware.guest.enable.type
+    virtualisation.vmware.guest.enable = true;
+
+    # ---- VMware / vmwgfx workarounds for Hyprland. VM ONLY: never copy these into shared modules,
+    # or omen would lose its GPU. ----
+    # Hyprland itself runs on the VM's 3D (VM Settings > Display > Accelerate 3D graphics must be on).
+    # Its clients are forced to software GL, so they hand Hyprland plain shared-memory buffers instead
+    # of the DMA-BUFs it fails to import from vmwgfx (kitty/quickshell otherwise die at start).
+    home-manager.sharedModules = [ {
+      # quickshell is a systemd user unit, so it does not inherit Hyprland's hl.env.
+      systemd.user.services.quickshell.Service.Environment = [ "LIBGL_ALWAYS_SOFTWARE=1" ];
+
+      # Aquamarine (the compositor's backend) reads these from uwsm's env-hyprland.
+      xdg.configFile."uwsm/env-hyprland".text = ''
+        export AQ_NO_MODIFIERS=1
+      '';
+
+      # Loaded by hypr's monitors.lua, which runs after look.lua, so these win over it.
+      xdg.configFile."hypr-host/monitors.lua".text = ''
+        -- software GL for the apps Hyprland starts (kitty and the rest)
+        hl.env("LIBGL_ALWAYS_SOFTWARE", "1")
+        hl.config({
+          cursor = { no_hardware_cursors = true },
+          decoration = { blur = { enabled = false }, shadow = { enabled = false } },
+          animations = { enabled = false },
+        })
+      '';
+
+      # Keep the liquid-glass plugin out of the VM (its shaders are the riskiest part on a virtual GPU).
+      # Harmless if the repo already leaves it out.
+      home.file.".local/lib/hyprland/plugins/hyprglass.so".enable = false;
+    } ];
 
     # Windows' EFI partition is typically 100 MB and each generation takes ~45 MB of kernel and initrd
     # there, so keep few. With a separate /boot (XBOOTLDR, docs/dual-boot.md) raise or remove this, and set
