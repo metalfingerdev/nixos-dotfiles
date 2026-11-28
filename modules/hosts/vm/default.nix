@@ -9,6 +9,10 @@
       vm
       admin            # CHANGE: your user module (modules/users/<you>)
       desktop
+      island-greeter
+      agent
+      swap
+      desktop
       terminal
       development
       apps
