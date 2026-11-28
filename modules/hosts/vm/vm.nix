@@ -3,7 +3,7 @@
   # Template for a new machine: copy this folder (docs/new-machine.md), rename `example` in all three
   # files, and fill in the values marked CHANGE. The person (account, git identity) is a module of its
   # own in modules/users/, listed in default.nix.
-  flake.modules.nixos.vm = { lib, ... }:
+  flake.modules.nixos.vm = { lib, ... }: {
     imports = [ ./_hardware.nix ];
     nixpkgs.hostPlatform = "x86_64-linux";
     networking.hostName = "vm"; # CHANGE
