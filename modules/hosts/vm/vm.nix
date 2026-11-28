@@ -30,6 +30,7 @@
     # Check the option exists on your nixpkgs first:
     #   nix eval .#nixosConfigurations.vm.options.virtualisation.vmware.guest.enable.type
     virtualisation.vmware.guest.enable = true;
+    systemd.units."run-vmblock\\x2dfuse.mount".enable = false;
 
     # ---- VMware / vmwgfx workarounds for Hyprland. VM ONLY: never copy these into shared modules,
     # or omen would lose its GPU. ----
@@ -49,14 +50,13 @@
       xdg.configFile."hypr-host/monitors.lua".text = ''
         -- software GL for the apps Hyprland starts (kitty and the rest)
         hl.env("LIBGL_ALWAYS_SOFTWARE", "1")
-        hl.config({
-          monitor = { "Virtual-1,1920x1080@60,0x0,1" }
+        hl.monitor({
+          output   = "Virtual-1",
+          mode     = "1920x1080@60",
+          position = "0x0,
+          scale    = 1",
         })
       '';
-
-      # Keep the liquid-glass plugin out of the VM (its shaders are the riskiest part on a virtual GPU).
-      # Harmless if the repo already leaves it out.
-      home.file.".local/lib/hyprland/plugins/hyprglass.so".enable = false;
     } ];
 
     # Windows' EFI partition is typically 100 MB and each generation takes ~45 MB of kernel and initrd
