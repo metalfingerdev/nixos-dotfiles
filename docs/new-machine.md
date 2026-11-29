@@ -47,4 +47,23 @@ The `agent` bundle (local models) and the `ai` bundle (Claude Code, Antigravity)
 to the host's list like omen does. Nothing touches `~/.ssh` for you: GitHub over SSH is in my own user
 module (`users/admin`), so copy those lines if you want it.
 
+## Ollama on a new machine
+
+The `agent` bundle only turns Ollama on, and it runs on the CPU. Which GPU build, which models and how big
+a window are the machine's own, so they go in its host folder. With an NVIDIA card:
+
+1. Copy `modules/hosts/omen/ollama.nix` to `modules/hosts/laptop2/ollama.nix` and change
+   `flake.modules.nixos.omen` to `flake.modules.nixos.laptop2`.
+2. Size `loadModels` and `OLLAMA_CONTEXT_LENGTH` to the card's VRAM.
+3. Give the first build the CUDA cache, or it compiles Ollama (hours, and tens of GB of disk):
+
+   ```sh
+   nixos-rebuild build --flake .#laptop2 \
+     --option extra-substituters https://cache.nixos-cuda.org \
+     --option extra-trusted-public-keys cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=
+   ```
+
+The file already lists the cache, but a rebuild only uses the caches the running system knows, so the
+flags are needed once. After the first switch they aren't. No NVIDIA card: skip `ollama.nix`.
+
 Next: [Dual-booting](dual-boot.md)

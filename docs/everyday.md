@@ -180,7 +180,10 @@ whenever you `cd` in (and in VS Code, through the direnv extension).
    reboot
    ```
 
-   The `--option` is only needed this once; after this build `core` turns flakes on for good.
+   The `--option` is only needed this once; after this build `core` turns flakes on for good. Omen's
+   Ollama comes from the NixOS CUDA cache, which a fresh install doesn't know yet, so add the two cache
+   flags from [A new machine](new-machine.md#ollama-on-a-new-machine) to this build too, or it compiles
+   Ollama and runs out of disk.
 6. Set your password with `passwd` if the account is new, and get your GitHub SSH key back to
    `~/.ssh/id_ed25519_github` (the `ssh` module, from `users/admin`, points GitHub at it).
 7. Clone the dotfile repos into `config/` if you want to edit them

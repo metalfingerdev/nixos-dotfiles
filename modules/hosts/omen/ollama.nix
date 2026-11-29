@@ -3,7 +3,8 @@
   # Ollama on omen's GTX 1650 (Turing, sm_75, 4 GB of VRAM). Needs `agent`. Merged into the `omen` module.
   flake.modules.nixos.omen = { pkgs, ... }: {
     # cache.nixos.org carries no CUDA (unfree): the NixOS CUDA team's cache does (wiki.nixos.org/wiki/CUDA).
-    # A rebuild only uses caches the running system already knows, so give it this one on the first build:
+    # A rebuild only uses caches the running system already knows, so give it this one on the first build
+    # (a new NVIDIA host copies this file and does the same, see docs/new-machine.md):
     #   nixos-rebuild build --flake .#omen \
     #     --option extra-substituters https://cache.nixos-cuda.org \
     #     --option extra-trusted-public-keys cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=
