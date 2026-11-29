@@ -1,6 +1,6 @@
 # NixOS basics
 
-[Docs index](README.md)
+[Docs](README.md)
 
 NixOS feels different from other Linux distributions because of a handful of ideas. Once they click,
 they're the reason to use it.
@@ -63,7 +63,7 @@ here, so one `nixos-rebuild` applies both.
 
 ## Unfree software
 
-`nixpkgs.config.allowUnfree = true` is set in `system/core/nix-settings.nix`, so VS Code, Steam, Stremio and other
+`nixpkgs.config.allowUnfree = true` is set in `system/core/nix.nix`, so VS Code, Steam, Stremio and other
 non-free packages build.
 
 ## Getting the most out of it
@@ -113,4 +113,4 @@ generation, then `git restore` or `git revert` the repo, and the two match again
 
 This system follows `nixos-unstable`, so search the unstable channel on search.nixos.org.
 
-[Next: Everyday use →](everyday.md)
+Next: [Everyday use](everyday.md)

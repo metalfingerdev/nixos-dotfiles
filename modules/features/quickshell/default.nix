@@ -51,7 +51,7 @@
       # server, so it must come back if it falls: on a crash systemd starts it again, and it locks
       # again at once if it was locked (Lock.qml, with Hyprland's allow_session_lock_restore).
       # Apps it starts go in scopes of their own (Toggles.launch), so a restart leaves them open.
-      # Hyprland starts and restarts it through this unit (config/hypr/session.lua).
+      # It starts with the graphical session; Super+R restarts it through this unit (config/hypr/modules/binds.lua).
       systemd.user.services.quickshell = {
         Unit = {
           Description = "Quickshell: the island, notifications, idle and the lock screen";

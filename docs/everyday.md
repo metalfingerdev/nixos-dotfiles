@@ -1,6 +1,6 @@
 # Everyday use
 
-[Docs index](README.md)
+[Docs](README.md)
 
 Commands assume the repo is at `~/nixos-dotfiles`. Inside it, `.#omen` works in place of
 `~/nixos-dotfiles#omen`.
@@ -152,9 +152,47 @@ For a project, a `flake.nix` with a dev shell:
 Then either `nix develop` to enter it, or `echo "use flake" > .envrc && direnv allow` to have it load
 whenever you `cd` in (and in VS Code, through the direnv extension).
 
+## Reinstalling omen
+
+1. Boot the NixOS installer and install as usual (partitions, a user, a network connection). A minimal
+   install is enough: this repo brings everything else.
+2. After the first boot, get the repo:
+
+   ```sh
+   nix-shell -p git --run "git clone https://github.com/metalfingerdev/nixos-dotfiles ~/nixos-dotfiles"
+   ```
+
+3. Replace the hardware config, since a fresh install has new disk IDs:
+
+   ```sh
+   cd ~/nixos-dotfiles
+   nixos-generate-config --show-hardware-config > modules/hosts/omen/_hardware.nix
+   git add modules/hosts/omen/_hardware.nix
+   ```
+
+4. Secure Boot keys won't exist yet, so follow [Secure Boot: setting it up from scratch](secure-boot.md#setting-it-up-from-scratch):
+   build without `secure-boot` first.
+5. Build:
+
+   ```sh
+   sudo nixos-rebuild boot --flake ~/nixos-dotfiles#omen \
+     --option experimental-features 'nix-command flakes'
+   reboot
+   ```
+
+   The `--option` is only needed this once; after this build `core` turns flakes on for good.
+6. Set your password with `passwd` if the account is new, and get your GitHub SSH key back to
+   `~/.ssh/id_ed25519_github` (the `ssh` module, from `users/admin`, points GitHub at it).
+7. Clone the dotfile repos into `config/` if you want to edit them
+   ([Dotfiles: on a fresh machine](dotfiles.md#on-a-fresh-machine)).
+
+Only omen live-links `config/vscode`
+([Dotfiles](dotfiles.md#live-linked-vs-code-settings-optional)), so clone it only if you link
+VS Code's settings the same way.
+
 ## Dotfiles
 
 Your dotfiles are separate repos pulled in as inputs, so editing them has its own loop. See
 [Dotfiles](dotfiles.md).
 
-[← NixOS basics](nixos-basics.md) · [Next: Repo layout →](layout.md)
+Next: [Repo layout](layout.md)

@@ -14,6 +14,7 @@
       historyControl = [ "ignoreboth" ];
       # --flake without #name picks the configuration matching the hostname
       shellAliases = {
+        # A canary: it only exists if the Home Manager config applied, so `btw` answering means it did.
         btw = "echo I use NixOS btw";
         try = "sudo nixos-rebuild test --flake ${flake}";
         boot = "sudo nixos-rebuild boot --flake ${flake}";

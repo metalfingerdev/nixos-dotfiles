@@ -72,11 +72,11 @@
     "hypr": {
       "flake": false,
       "locked": {
-        "lastModified": 1795783514,
-        "narHash": "sha256-xCvLPXlgAM+ZjcG+gDMapYcnQSuVPq89puT32HLuhlA=",
+        "lastModified": 1795941611,
+        "narHash": "sha256-mw2IdxTTqpwWqQjoA0XZmvi095cvz8pu+uO7tJzQDDA=",
         "owner": "metalfingerdev",
         "repo": "hypr",
-        "rev": "3a6019b5250c95b1e33941e71be1bdef405b126c",
+        "rev": "282fec22943d615f21929fc6e198d8a24b7ca30d",
         "type": "github"
       },
       "original": {
@@ -242,11 +242,11 @@
     "quickshell": {
       "flake": false,
       "locked": {
-        "lastModified": 1795783514,
-        "narHash": "sha256-qYHkGk1ok93G0BPahO7+JAGAc1zN6yuHVfDJpeWwS30=",
+        "lastModified": 1795941614,
+        "narHash": "sha256-VIpeR9NNJecsBwcYCMMm3v6NtjrVCV+pUYI+mXccQhw=",
         "owner": "metalfingerdev",
         "repo": "quickshell",
-        "rev": "f4535ab526d603aed2c272e033a91e32995bc73c",
+        "rev": "833b962280937ee48bab073c378e3b8327f8573a",
         "type": "github"
       },
       "original": {

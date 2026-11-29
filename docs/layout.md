@@ -1,6 +1,6 @@
 # Repo layout
 
-[Docs index](README.md)
+[Docs](README.md)
 
 This flake follows the dendritic pattern. Every file is a small
 [flake-parts](https://flake.parts) module that publishes named NixOS (and Home Manager) modules. Small
@@ -50,13 +50,16 @@ flake.nixosConfigurations.omen = inputs.nixpkgs.lib.nixosSystem {
     omen                # this machine: hardware, hostname, stateVersion
     admin               # me: account and git identity, from users/
     secure-boot         # lanzaboote instead of plain systemd-boot
-    amdgpu              # GPU drivers, from drivers/
-    nvidia
-    swap                # zram, and a swapfile to hibernate into
+    radeon-vega-cezanne     # GPU drivers, one per card
+    geforce-gtx-1650-mobile
+    amd2nvidia-gpu-offload
+    zram                # compressed swap in RAM
+    lid-sleep           # suspend, then hibernate (omen's swapfile is omen/swap.nix)
     desktop             # everything for a working desktop
     terminal            # from bundles/
     development
     apps
+    media
     editing
     agent
     ai
@@ -66,43 +69,18 @@ flake.nixosConfigurations.omen = inputs.nixpkgs.lib.nixosSystem {
 
 Each of those imports more names, down to single features:
 
-```
-omen
-├── omen                            hosts/omen/omen.nix
-├── admin                           users/admin (and ssh: GitHub in ~/.ssh/config)
-├── secure-boot                     system/secure-boot
-├── amdgpu, nvidia                  drivers/
-├── swap                            system/swap
-├── desktop                         system/desktop
-│   ├── core                        system/core
-│   │   ├── bootloader                systemd-boot
-│   │   ├── nix                       flakes, unfree packages
-│   │   ├── home-manager
-│   │   ├── nix-ld
-│   │   └── etc-nixos                 /etc/nixos as a copy of the flake
-│   ├── session                       ly, keyring, polkit, printing
-│   ├── hyprland                      with awww and quickshell
-│   ├── wallpapers                    the default pictures
-│   ├── audio, network, bluetooth, power, usb
-│   └── theme                       system/theme
-│       └── cursor, gtk, fonts
-├── terminal                        bundles/terminal
-│   └── kitty, shell, yazi, fastfetch, utils
-├── development                     bundles/development
-│   └── git, lazygit, neovim, vscode, python3, webdev
-├── apps                            bundles/apps
-│   └── firefox, zen, libreoffice, vlc, qimgv, stremio, bittorrent, calibre
-├── editing                         bundles/editing
-│   └── audacity, kdenlive, handbrake, gimp
-├── agent                           bundles/agent
-│   └── ollama, searxng, crush, nilo-agent, agent-memory
-└── ai                              bundles/ai
-    └── claude-code, antigravity
-```
+- `desktop`: `core` (`bootloader`, `nix`, `home-manager`, `nix-ld`, `etc-nixos`), `session`, `hyprland`
+  (which brings `awww` and `quickshell`), `audio`, `network`, `bluetooth`, `power`, `usb`, `theme`
+- `terminal`: `kitty`, `shell`, `yazi`, `fastfetch`, `utils`
+- `development`: `git`, `lazygit`, `neovim`, `vscode`, `python3`, `webdev`
+- `apps`: `firefox`, `zen`, `vlc`, `qimgv`, `zathura`
+- `media`: `stremio`, `bittorrent`
+- `editing`: `audacity`, `kdenlive`, `handbrake`, `gimp`, `libreoffice`, `calibre`
+- `agent`: `ollama`, `searxng`, `crush`, `nilo-agent`
+- `ai`: `claude-code`, `antigravity`
 
-The gaming PC's host, `modules/hosts/home/default.nix`, picks from the same names:
-`[ home admin desktop gaming kitty shell yazi utils ]`. It leaves out `secure-boot`, so it boots
-plain systemd-boot.
+The gaming PC's host, `modules/hosts/home/default.nix`, picks from the same names: `home`, `admin`,
+`desktop`, `gaming` and `terminal`. It leaves out `secure-boot`, so it boots plain systemd-boot.
 
 A group is just a module that imports others:
 
@@ -127,15 +105,19 @@ A group is just a module that imports others:
 | `modules/lib/` | helpers for the other modules, under `self.lib`: `optionalPatch` applies a patch only while it still matches |
 | `modules/hosts/<host>/` | `default.nix` (the `nixosConfigurations` entry and its list) and `<host>.nix` (what only that machine has, as the module `<host>`) |
 | `modules/users/<name>/` | one person each: the account and git identity (`admin`, and the template `changeme`) |
-| `modules/system/core/` | what every machine needs, split into `boot.nix`, `nix-settings.nix`, `etc-nixos.nix`, with `default.nix` grouping them as `core` |
+| `modules/system/core/` | what every machine needs, split into `bootloader.nix`, `nix.nix`, `etc-nixos.nix`, with `default.nix` grouping them as `core` |
 | `modules/system/desktop/` | `desktop`: core plus everything for the graphical session |
-| `modules/system/<name>/` | one system service each: audio, network, bluetooth, power, usb, ssh, sshd, secure-boot, session, nix-ld, home-manager, auto-upgrade, swap |
+| `modules/system/<name>/` | one system service each: audio, network, bluetooth, power, usb, ssh, sshd, secure-boot, session, nix-ld, home-manager, auto-upgrade, zram, lid-sleep |
 | `modules/system/theme/` | the marin look, split into cursor, gtk and fonts |
-| `modules/bundles/<name>/` | bundles of features: terminal, development, apps, editing, gaming, agent, ai |
+| `modules/bundles/<name>/` | bundles of features: terminal, development, apps, media, editing, gaming, agent, ai |
 | `modules/features/<name>/` | one app or tool each, with any small files it needs beside it (e.g. the Hyprland plugin patch) |
-| `modules/drivers/<name>/` | GPU drivers, one per vendor: amdgpu, nvidia |
+| `modules/drivers/<name>/` | GPU drivers, one per card: radeon-vega-cezanne, geforce-gtx-1650-mobile, amd2nvidia-gpu-offload |
 
-What each one does: [What's installed](whats-installed.md).
+What each one sets: [What's installed](whats-installed.md).
+
+A shared module holds nothing that is only true of one machine or person: a GPU build, a model sized to
+its VRAM, a swapfile, a URL or a wallpaper goes in that host's own files beside its `default.nix`, which
+merge into its module (see `modules/hosts/omen/`).
 
 ## Adding a feature
 
@@ -232,11 +214,10 @@ There is no custom option layer: a host sets them with NixOS's and Home Manager'
   value that has to be stated. The rebuild aliases, the agents' rules and the quickshell unit read the
   option at build time.
 - Machine-only settings go in the host: for everyone on it through `home-manager.sharedModules`
-  (monitors, in the example), or for one person through `home-manager.users.<name>`. A host can split
-  these into files beside it, as all of them merge into its one module (`omen/vscode.nix`): omen links its VS Code
-  settings (`xdg.configFile."Code/User/settings.json"`), adds an extension
-  (`programs.vscode.profiles.default.extensions`, lists merge) and writes its monitors
-  (`xdg.configFile."hypr-host/monitors.lua"`). `time.timeZone` is set per host.
+  (for instance packages only one machine needs), or for one person through `home-manager.users.<name>`. A host can split
+  these into files beside it, because they all merge into its one module: `omen/vscode.nix` links omen's
+  VS Code settings and adds its extensions. `time.timeZone` is set per host. Screens and keyboards are the
+  hypr repo's: `hosts/<hostname>.lua`.
 - Pictures: the island ships its defaults (the quickshell repo's `assets/`); people change them in its
   Settings, which fall back to the defaults.
 
@@ -251,4 +232,4 @@ globally; and there's no `templates` output. Until then, copy `modules/hosts/exa
 
 See [A new machine](new-machine.md).
 
-[← Everyday use](everyday.md) · [Next: What's installed →](whats-installed.md)
+Next: [What's installed](whats-installed.md)

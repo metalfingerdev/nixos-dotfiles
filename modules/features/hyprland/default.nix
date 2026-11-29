@@ -1,7 +1,7 @@
 { inputs, self, ... }:
 {
   flake.modules.nixos.hyprland = { ... }: {
-    # config/hypr/modules/autostart.lua starts awww-daemon and quickshell.
+    # awww and quickshell are user services of the graphical session (Super+R restarts them).
     imports = with self.modules.nixos; [ awww quickshell ];
     home-manager.sharedModules = [ self.modules.homeManager.hyprland ];
     programs.hyprland = {

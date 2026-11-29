@@ -1,11 +1,11 @@
 { inputs, ... }:
 {
   # Optional: the island's own login screen (config/quickshell/greeter, a Quickshell program run by greetd
-  # inside cage as the greeter user) in place of ly. No host takes it by default; to try it, add
-  # `island-greeter` to a host's modules list (hosts/omen), and remove it to go back to ly.
+  # inside cage as the greeter user) in place of ly. A host takes it by adding
+  # `greeter` to its modules list (omen and vm do), and removes it to go back to ly.
   # On a VM whose GPU can't import Quickshell's DMA-BUFs (VMware/VirtualBox vmwgfx), set
-  # `island-greeter.softwareGL = true;` in that host.
-  flake.modules.nixos.island-greeter = { config, lib, pkgs, ... }:
+  # `greeter.softwareGL = true;` in that host.
+  flake.modules.nixos.greeter = { config, lib, pkgs, ... }:
     let
       # WebP is a Qt image plugin that nixpkgs' quickshell lacks (features/quickshell wraps it the same way)
       quickshell = pkgs.symlinkJoin {
@@ -41,7 +41,7 @@
         # what the greeter says goes to the journal (journalctl -b -t island-greeter): its own log
         # leaves with the greeter user's runtime folder at login
         exec 2> >(${config.systemd.package}/bin/systemd-cat -t island-greeter) 1>&2
-        ${lib.optionalString config.island-greeter.softwareGL ''
+        ${lib.optionalString config.greeter.softwareGL ''
           # Quickshell then hands cage plain shared-memory buffers, not DMA-BUFs the GPU can't import
           export LIBGL_ALWAYS_SOFTWARE=1
         ''}
@@ -94,7 +94,7 @@
         exec ${pkgs.dbus}/bin/dbus-run-session ${pkgs.coreutils}/bin/env WLR_RENDERER_ALLOW_SOFTWARE=1 ${lib.getExe pkgs.cage} -s -d -m extend -- ${start}
       '';
     in {
-      options.island-greeter.softwareGL = lib.mkEnableOption "software GL for the greeter's Quickshell (for VMs whose GPU can't import its DMA-BUFs)";
+      options.greeter.softwareGL = lib.mkEnableOption "software GL for the greeter's Quickshell (for VMs whose GPU can't import its DMA-BUFs)";
 
       config = {
         services.displayManager.ly.enable = lib.mkForce false;

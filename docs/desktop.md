@@ -1,16 +1,16 @@
 # The desktop
 
-[Docs index](README.md)
+[Docs](README.md)
 
 ## Logging in
 
-The ly login screen starts on boot. The island also ships a graphical login screen (`config/quickshell/greeter`), off by default: add `island-greeter` to a host's modules list to use it instead of ly (it falls back to a text greeter if Quickshell doesn't start), and remove it to go back. Pick the Hyprland (UWSM) session and log in as `admin`. Your
+The ly login screen starts on boot. The island also ships a graphical login screen (`config/quickshell/greeter`), off by default: add `greeter` to a host's modules list to use it instead of ly (it falls back to a text greeter if Quickshell doesn't start), and remove it to go back. Pick the Hyprland (UWSM) session and log in as `admin`. Your
 login also unlocks GNOME Keyring, where apps keep saved passwords.
 
 ## What starts with the session
 
 Hyprland's config lives in the [hypr repo](dotfiles.md), deployed to `~/.config/hypr`.
-`modules/autostart.lua` starts the apps listed in `session.lua`:
+These start with the graphical session, as systemd user services:
 
 - `awww-daemon`, the wallpaper daemon
 - `quickshell`, the island (top bar), notifications and lock screen
@@ -18,7 +18,7 @@ Hyprland's config lives in the [hypr repo](dotfiles.md), deployed to `~/.config/
 Super + R reloads Hyprland's config and restarts both, waiting until the old ones have quit. Use it
 after a rebuild that changed the hypr or quickshell config.
 
-`autoload.lua` runs every `.lua` file under `modules/` in path order. A file that errors shows a
+`hyprland.lua` runs the files in `modules/` in a fixed order. A file that errors shows a
 notification and is skipped, so one bad module doesn't take the rest down.
 
 ## The island
@@ -43,7 +43,7 @@ Its full docs are in the [quickshell repo](https://github.com/metalfingerdev/qui
 
 The cursor, fonts and icons come from `modules/system/theme/`. Everything else is set inside the config
 repos (colours in `look.lua` (hypr), `kitty.conf`, the island's theme and its pictures), except fastfetch,
-whose layout is `modules/features/fastfetch` and logo `assets/fastfetch/logo.gif` here.
+whose layout is `modules/features/fastfetch` and omen's logo `assets/fastfetch/logo.gif` here.
 
 ## Keybinds
 
@@ -134,4 +134,4 @@ MPRIS: most media players and browsers.
 
 All of these are defined in `modules/binds.lua` and `modules/plugins.lua` in the hypr repo.
 
-[← What's installed](whats-installed.md) · [Next: Dotfiles →](dotfiles.md)
+Next: [Agents](agents.md)

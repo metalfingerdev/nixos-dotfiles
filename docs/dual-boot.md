@@ -1,6 +1,6 @@
 # Dual-booting with Windows 11
 
-[Docs index](README.md)
+[Docs](README.md)
 
 Install NixOS beside Windows without losing it. Do the steps in order.
 
@@ -72,3 +72,5 @@ sudo efibootmgr -o 0001,0000        # Boot0001 first (use the numbers listed for
 - Pick an older generation in the boot menu (hold space at power-on if it's hidden).
 - Windows asks for the BitLocker key: enter it, then re-check the Secure Boot setting you changed.
 - Windows itself is untouched by NixOS, so its own recovery media still works.
+
+Next: [Troubleshooting](troubleshooting.md)

@@ -1,22 +1,17 @@
 { inputs, self, ... }:
 {
-  # A template: the desktop, terminal, development tools and apps. No secure-boot (set it up later,
-  # docs/secure-boot.md), no `agent` or `ai` bundle (personal, opt-in), no swap file.
-  # Add your GPU driver from modules/drivers: `amdgpu`, and/or `nvidia` (a laptop with both also needs
-  # PRIME bus IDs in example.nix: see modules/hosts/omen/omen.nix, ids from `lspci`).
+  # vm: a VMware guest to try the desktop in; its VMware workarounds are the `vmware` driver.
   flake.nixosConfigurations.vm = inputs.nixpkgs.lib.nixosSystem {
     modules = with self.modules.nixos; [
       vm
-      admin            # CHANGE: your user module (modules/users/<you>)
-      island-greeter
-      agent
-      swap
+      admin
+      greeter
+      vmware
+      zram
       development
       desktop
       terminal
       apps
-      # amdgpu
-      # nvidia
     ];
   };
 }

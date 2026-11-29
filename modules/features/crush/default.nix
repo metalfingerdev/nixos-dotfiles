@@ -4,9 +4,9 @@
 
   # Crush (charmbracelet): a terminal coding agent, like Claude Code, talking to the local Ollama.
   # The launcher's Coding agent action and Super+Alt+Return run `crush`; `?question` is the island's Agent.
-  flake.modules.homeManager.crush = { config, lib, pkgs, ... }:
+  flake.modules.homeManager.crush = { lib, osConfig, pkgs, ... }:
     let
-      policy = import ../agent-policy/_policy.nix { home = config.home.homeDirectory; flake = lib.replaceStrings [ config.home.homeDirectory ] [ "~" ] config.home.sessionVariables.NIXOS_FLAKE; };
+      ollama = osConfig.services.ollama;
     in {
     home.packages = [ pkgs.crush ];
 
@@ -15,10 +15,13 @@
         name = "Ollama";
         base_url = "http://127.0.0.1:11434/v1/";
         type = "openai-compat";
-        models = [
-          # context_window matches OLLAMA_CONTEXT_LENGTH in features/ollama.
-          { id = "qwen3.5:2b"; name = "Qwen 3.5 2B"; context_window = 8192; default_max_tokens = 2048; }
-        ];
+        # Ollama's own list and window, so the host that chooses them is the one place to change them.
+        models = map (tag: {
+          id = tag;
+          name = tag;
+          context_window = lib.toInt ollama.environmentVariables.OLLAMA_CONTEXT_LENGTH;
+          default_max_tokens = 2048;
+        }) ollama.loadModels;
       };
       # The web, through the local SearXNG (features/searxng). Every tool's description takes room in the
       # 8k window, so the lite descriptions, and only searching and reading a page.
@@ -31,12 +34,11 @@
       permissions = {
         # reading never asks
         allowed_tools = [ "view" "ls" "glob" "grep" ];
-        # One deny list for every agent (features/agent-policy): these always ask, and -y blocks them.
-        blocked_commands = policy.commands;
+        # These always ask, and -y blocks them: what changes the running system, collects garbage or
+        # gets root is mine to run (AGENTS.md). It matches the command name only, so a build asks too.
+        blocked_commands = [ "nixos-rebuild" "nix-collect-garbage" "sudo" "doas" "pkexec" ];
       };
       options = {
-        # The memory file both agents share (features/agent-memory)
-        global_context_paths = [ "${config.home.homeDirectory}/.local/share/jarvis/memory.md" ];
         disable_metrics = true;
         # Its default puts a "Generated with Crush" line and a trailer in commits and PRs, and GitHub lists
         # a trailer's name as a contributor.

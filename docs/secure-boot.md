@@ -1,6 +1,6 @@
 # Secure Boot
 
-[Docs index](README.md)
+[Docs](README.md)
 
 omen boots with UEFI Secure Boot on, using [lanzaboote](https://github.com/nix-community/lanzaboote)
 instead of plain systemd-boot. It's the `secure-boot` module (`modules/system/secure-boot`), in omen's
@@ -84,4 +84,4 @@ leave it unbootable.
 The lanzaboote docs have the full details:
 <https://github.com/nix-community/lanzaboote/blob/master/docs/QUICK_START.md>.
 
-[← Dotfiles](dotfiles.md) · [Next: A new machine →](new-machine.md)
+Next: [A new machine](new-machine.md)

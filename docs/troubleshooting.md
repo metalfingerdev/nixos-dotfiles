@@ -1,6 +1,6 @@
 # Troubleshooting
 
-[Docs index](README.md)
+[Docs](README.md)
 
 ## A new file or module "doesn't exist"
 
@@ -85,5 +85,3 @@ Next, previous and play/pause go through `playerctl`, which only reaches apps th
 ## Running out of disk
 
 Old generations keep their packages. See [Everyday use: cleaning up](everyday.md#cleaning-up).
-
-[← A new machine](new-machine.md) · [Docs index](README.md)

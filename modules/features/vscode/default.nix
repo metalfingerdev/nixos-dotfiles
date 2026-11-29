@@ -24,19 +24,16 @@
     programs.vscode = {
       enable = true;
       package = lib.mkDefault pkgs.vscode-fhs; # the FHS build: marketplace extensions with binaries crash otherwise
+      # What every machine of this flake needs: Nix, Lua (hypr's config), QML (the island), and the basics.
+      # Language extras (Python, web) belong to the host's own module (see hosts/omen/vscode.nix).
       profiles.default.extensions = (with pkgs.vscode-extensions; [
         jnoortheen.nix-ide
         mkhl.direnv
-        ms-python.python
-        ms-python.vscode-pylance
-        ms-python.debugpy
-        ms-python.vscode-python-envs
-        svelte.svelte-vscode
-        dbaeumer.vscode-eslint
-        esbenp.prettier-vscode
-        bradlc.vscode-tailwindcss
-        yoavbls.pretty-ts-errors
+        sumneko.lua
         christian-kohler.path-intellisense
+        editorconfig.editorconfig
+        tamasfe.even-better-toml
+        redhat.vscode-yaml
       ]) ++ pkgs.vscode-utils.extensionsFromVscodeMarketplace [
         # Not packaged in nixpkgs
         {
@@ -50,12 +47,6 @@
           name = "qt-qml";
           version = "1.16.0";
           hash = "sha256-QWjUSbBtHIdxYZyRBDn64HXhvSwhgzm7DjDaed6lNds=";
-        }
-        {
-          publisher = "oven";
-          name = "bun-vscode";
-          version = "0.0.32";
-          hash = "sha256-VlruOHiF5/wVhVVW1rq6DEc90u3IwbxD/tpTXyphD+U=";
         }
       ];
     };

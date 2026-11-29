@@ -1,6 +1,6 @@
 # Dotfiles
 
-[Docs index](README.md)
+[Docs](README.md)
 
 Each config is its own public repo. Hyprland, kitty, Neovim, Quickshell and yazi are pulled in as
 flake inputs. VS Code's settings are optionally
@@ -86,11 +86,10 @@ settings UI, apply with no rebuild, and you commit them in that repo whenever yo
 from then on the file is VS Code's. If the file is missing, the link points at
 nothing and VS Code uses defaults. Extensions are installed by Nix (`modules/features/vscode`).
 
-fastfetch isn't a repo: its config is in `modules/features/fastfetch` and its logo in `assets/`. A host
-can point the logo elsewhere with `programs.fastfetch.settings.logo.source`.
+fastfetch isn't a repo: its config is in `modules/features/fastfetch`, and a host sets its logo with
+`programs.fastfetch.settings.logo` (omen's is `modules/hosts/omen/fastfetch.nix`, the picture in `assets/`).
 
-The island takes one value from here, `NIXOS_FLAKE` (the quickshell repo's README, "From the environment"). hypr reads one machine's screens and keyboard from
-`~/.config/hypr-host/` (its `hyprland.lua` explains), which a host writes with `xdg.configFile`.
+The island takes one value from here, `NIXOS_FLAKE` (the quickshell repo's README, "From the environment"). hypr loads a machine's own screen rule from `config/hypr/hosts/<hostname>.lua` and needs nothing from a host here.
 
 ## Adding another config repo
 
@@ -101,4 +100,4 @@ The island takes one value from here, `NIXOS_FLAKE` (the quickshell repo's READM
 4. `nix flake lock`, then rebuild.
 5. Optionally `git clone` it into `config/foo` to edit it there.
 
-[← The desktop](desktop.md) · [Next: Secure Boot →](secure-boot.md)
+Next: [Secure Boot](secure-boot.md)

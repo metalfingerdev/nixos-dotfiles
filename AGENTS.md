@@ -9,7 +9,7 @@ through lanzaboote, dual-boot with Windows). User: `admin` (`modules/users/admin
   paths with a part starting with `_`. Never import files by path.
 - A file publishes named modules: `flake.modules.nixos.<name>` and `flake.modules.homeManager.<name>`.
 - `modules/features/<n>/` apps and tools, `modules/bundles/<n>/` groups of features, `modules/system/<n>/`
-  services, `modules/drivers/<n>/` GPU drivers, `modules/hosts/<host>/` picks names for one machine.
+  services, `modules/drivers/<n>/` GPU drivers (one per card), `modules/hosts/<host>/` picks names for one machine.
 - A feature with a Home Manager part brings it along with
   `flake.modules.nixos.<n>.home-manager.sharedModules = [ self.modules.homeManager.<n> ];`
   (copy `modules/features/vlc/default.nix`).
@@ -20,6 +20,9 @@ through lanzaboote, dual-boot with Windows). User: `admin` (`modules/users/admin
   modules.
   The checkout path is `home.sessionVariables.NIXOS_FLAKE`. Never hardcode `/home/<user>`.
 - A new feature goes in a bundle's `imports`, and a bundle in the host's `modules` list.
+- Shared modules (`system/`, `features/`, `bundles/`, `drivers/`) hold nothing one-off: a value true of one
+  machine or person (a GPU build, a model sized to its VRAM, a swapfile, a URL, a wallpaper) goes in that
+  host's files in `modules/hosts/<host>/`, which merge into its module.
 - Dotfiles in `config/` are separate repos (hypr, kitty, nvim, quickshell, yazi), pulled in as flake
   inputs. Do not edit them from here.
 
@@ -44,16 +47,13 @@ nixos-rebuild build --flake .#omen                # builds, changes nothing on t
 
 ## Local AI stack (`modules/bundles/agent`)
 
-Ollama (127.0.0.1:11434, CUDA), SearXNG (:8888), Crush. Everything is bound to
-localhost. With 4 GB of VRAM, models above ~3B parameters spill into RAM and slow down a lot.
+Ollama (127.0.0.1:11434), SearXNG (:8888), Crush. Everything is bound to localhost. On omen
+(`hosts/omen/ollama.nix`: CUDA, 4 GB of VRAM) models above ~3B parameters spill into RAM and slow down a lot.
 
 ## NixOS rules for agents
 
 - Global installs are read-only (the Nix store). Never `apt`, `pip install` or `sudo`. Need a tool once:
   `nix shell nixpkgs#tool -c tool ...`. Python projects: `uv`.
 - Build, never switch: `nixos-rebuild build --flake .#omen` (Crush asks before running it: its block list
-  works on the command name). The deny list for agents lives in
-  `modules/features/agent-policy/_policy.nix` (Crush and Claude Code read it).
-- Shared memory for Crush and Claude Code: `~/.local/share/jarvis/memory.md` (the person's file; never
-  overwritten by the flake). The island agent's notes (`~/.config/nihil/nilo.md`) are separate.
+  works on the command name). Each agent's deny list is in its own feature (`crush`, `claude-code`).
 - Project skills live in `.claude/skills/` (`add-nix-feature`, `prompt-budget`).
