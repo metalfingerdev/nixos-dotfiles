@@ -2,11 +2,20 @@
 {
   # Ollama on omen's GTX 1650 (Turing, sm_75, 4 GB of VRAM). Needs `agent`. Merged into the `omen` module.
   flake.modules.nixos.omen = { pkgs, ... }: {
+    # cache.nixos.org carries no CUDA (unfree): the NixOS CUDA team's cache does (wiki.nixos.org/wiki/CUDA).
+    # A rebuild only uses caches the running system already knows, so give it this one on the first build:
+    #   nixos-rebuild build --flake .#omen \
+    #     --option extra-substituters https://cache.nixos-cuda.org \
+    #     --option extra-trusted-public-keys cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=
+    nix.settings = {
+      substituters = [ "https://cache.nixos-cuda.org" ];
+      trusted-public-keys = [ "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=" ];
+    };
+
     services.ollama = {
-      # Built from source: there's no third-party CUDA cache, and the default compiles every GPU
-      # generation, which takes hours and runs out of RAM. Another card needs its own compute capability
-      # here (developer.nvidia.com/cuda-gpus: 8.6 is "sm_86").
-      package = pkgs.ollama-cuda.override { cudaArches = [ "sm_75" ]; };
+      # As nixpkgs builds it, so it comes from the cache above. An sm_75-only build would run the same
+      # and take ~360 MiB less, but no cache has it: it compiles here and needs tens of GB of scratch space.
+      package = pkgs.ollama-cuda;
       # Pulled on the first start, then kept. Stay at ~3B parameters or smaller: a bigger model spills
       # into RAM and crawls.
       loadModels = [
