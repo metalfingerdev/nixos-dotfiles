@@ -70,13 +70,17 @@
       }
     },
     "hypr": {
-      "flake": false,
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
       "locked": {
-        "lastModified": 1795941611,
-        "narHash": "sha256-mw2IdxTTqpwWqQjoA0XZmvi095cvz8pu+uO7tJzQDDA=",
+        "lastModified": 1796032621,
+        "narHash": "sha256-dYSI7gA4n7xwVFz1vM/6cRi7VE6vc+W3drbm6D79H+s=",
         "owner": "metalfingerdev",
         "repo": "hypr",
-        "rev": "282fec22943d615f21929fc6e198d8a24b7ca30d",
+        "rev": "f4c7003b9041cc920b3f023954a324f65bf08a07",
         "type": "github"
       },
       "original": {
