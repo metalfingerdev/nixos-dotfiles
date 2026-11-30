@@ -19,7 +19,7 @@
       apps
       # media               # Stremio and qBittorrent
       # editing
-      agent               # the local LLM stack: Ollama, SearXNG, Crush, the island's agent
+      # agent               # the local LLM stack: Ollama, SearXNG, Crush, the island's agent
       ai                  # Claude Code and Antigravity
     ];
   };
