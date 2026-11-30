@@ -161,13 +161,17 @@
       }
     },
     "nilo-agent": {
-      "flake": false,
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
       "locked": {
-        "lastModified": 1795766687,
-        "narHash": "sha256-IhfDi1mecnSA17dGSXs3N3amR1XzrduDr/ChnXNeK1U=",
+        "lastModified": 1796033063,
+        "narHash": "sha256-25bF7AOCfith0MxmjXUYlGnYcptI9cFKFYIshCiE0GA=",
         "owner": "metalfingerdev",
         "repo": "nilo-agent",
-        "rev": "e05cc105c36b84eda3e63857a9be2dd10b56d5bb",
+        "rev": "437244fe5279d64629b2f26a16646a367be2a3ce",
         "type": "github"
       },
       "original": {
@@ -206,13 +210,17 @@
       }
     },
     "nvim": {
-      "flake": false,
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
       "locked": {
-        "lastModified": 1795759668,
-        "narHash": "sha256-ssm1CNjc5+1RF8XlqYkLHKZa5sK5Q8M/gPIArWAdFEA=",
+        "lastModified": 1796033055,
+        "narHash": "sha256-+o49wBwwsbdSnetsk1+MWzQei6X2c5aw2HT6JRnOUk0=",
         "owner": "metalfingerdev",
         "repo": "nvim",
-        "rev": "e77205738b885252af5c6173949d6d493b0dcb25",
+        "rev": "d5c79a6385c15b82f202a8cedaebf9f7f8a6befa",
         "type": "github"
       },
       "original": {
@@ -302,13 +310,17 @@
       }
     },
     "yazi": {
-      "flake": false,
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
       "locked": {
-        "lastModified": 1795759668,
-        "narHash": "sha256-yHji/zsMbqSfSE/s7kVBTcpJy6eNeiUXgOCwiK6sZ5U=",
+        "lastModified": 1796033059,
+        "narHash": "sha256-BzF1aoZqubAo97nJWgItwgnsdhzHKO9xWvksA/Nu1c4=",
         "owner": "metalfingerdev",
         "repo": "yazi",
-        "rev": "57b1826c8fb43a12ac806510489be7d6fa6e4f67",
+        "rev": "15ddb28eadc0aa77cf2719b6eb36f7308e0acaa9",
         "type": "github"
       },
       "original": {
