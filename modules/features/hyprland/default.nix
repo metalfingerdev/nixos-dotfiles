@@ -40,7 +40,7 @@
         meta.description = "Rotate individual Hyprland windows in 90 degree steps";
       };
 
-      # Liquid glass (the flake's `hyprglass` input, which follows `main`). Each commit names the one Hyprland
+      # Liquid glass (the flake's `hyprglass` input, a release tag). Each release names the one Hyprland
       # it is written for, in .hyprland-version; for any other it is left out, and look.lua's blur stays.
       glassFor = lib.fileContents "${inputs.hyprglass}/.hyprland-version";
       glassMatches = glassFor == pkgs.hyprland.version;
@@ -64,7 +64,7 @@
       warnings = (if matches then subsurfaceFix.warnings else [
         "hypr-window-rotate ${version} is for Hyprland ${lib.versions.majorMinor version}, but nixpkgs has ${pkgs.hyprland.version}, so it's left out (no window rotation). Bump its version and hash in modules/features/hyprland."
       ]) ++ lib.optional (!glassMatches)
-        "hyprglass is for Hyprland ${glassFor}, but nixpkgs has ${pkgs.hyprland.version}, so it's left out (no liquid glass). Wait for nixpkgs to catch up, or pin the flake's hyprglass input to a release for it (github.com/hyprnux/hyprglass/releases).";
+        "hyprglass is for Hyprland ${glassFor}, but nixpkgs has ${pkgs.hyprland.version}, so it's left out (no liquid glass). Move the flake's hyprglass input to the release for it (github.com/hyprnux/hyprglass/releases).";
       home.file.".config/hypr".source = inputs.hypr;
       # The programs the hypr config starts, listed in its flake.nix. Low priority: kitty and yazi come
       # from their own features (configured), and those win a clash in the profile.

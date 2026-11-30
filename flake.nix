@@ -25,9 +25,9 @@
       inputs.home-manager.follows = "home-manager";
     };
 
-    # Liquid glass on windows and the island (modules/features/hyprland). Follows `main`, the newest
-    # Hyprland. If nixpkgs' Hyprland differs, the feature leaves it out with a warning (no glass).
-    hyprglass = { url = "github:hyprnux/hyprglass"; flake = false; };
+    # Liquid glass on windows and the island (modules/features/hyprland). Pinned to a release tag: each
+    # is written for one Hyprland, and `main` needs Hyprland's unreleased master, which nixpkgs doesn't have.
+    hyprglass = { url = "github:hyprnux/hyprglass/v1.2.0"; flake = false; };
 
     # Dotfiles, each its own repo (checked out in config/, ignored here). Their files are linked into
     # ~/.config as they are. Those with a flake.nix also say which programs their config calls
