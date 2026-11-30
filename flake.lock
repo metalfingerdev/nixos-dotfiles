@@ -240,13 +240,17 @@
       }
     },
     "quickshell": {
-      "flake": false,
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
       "locked": {
-        "lastModified": 1795941614,
-        "narHash": "sha256-VIpeR9NNJecsBwcYCMMm3v6NtjrVCV+pUYI+mXccQhw=",
+        "lastModified": 1796026705,
+        "narHash": "sha256-I6uj5jj2oSqp9brE+J0x8pV5wRmyRH5fWw4pkmulzgI=",
         "owner": "metalfingerdev",
         "repo": "quickshell",
-        "rev": "833b962280937ee48bab073c378e3b8327f8573a",
+        "rev": "b3013fe3e0f9e78d2a5afbc5bafaea246628ffe0",
         "type": "github"
       },
       "original": {
