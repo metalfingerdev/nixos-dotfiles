@@ -5,7 +5,7 @@
   flake.modules.homeManager.quickshell = { config, pkgs, ... }:
     let
       # Quickshell with the programs the island calls, the image plugins nixpkgs' one lacks and
-      # `island-calendar`: all listed in the quickshell repo's flake.nix.
+      # `calendar`: all listed in the quickshell repo's flake.nix.
       quickshell = inputs.quickshell.lib.mkPackage pkgs;
     in
     {

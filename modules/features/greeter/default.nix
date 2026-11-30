@@ -25,7 +25,7 @@
       sessionCommand = [ "uwsm" "start" "hyprland-uwsm.desktop" ];
       # Every Wayland session the system installs (what ly lists), as [{ id, name, command }]: a desktop added
       # later shows up in the greeter with no edit here. Built, not evaluated from the files, so no import-from-derivation.
-      sessions = pkgs.runCommand "island-greeter-sessions.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+      sessions = pkgs.runCommand "greeter-sessions.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
         for f in ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions/*.desktop; do
           jq -n --arg id "$(basename "$f" .desktop)" \
                 --arg name "$(sed -n 's/^Name=//p' "$f" | head -1)" \
@@ -36,11 +36,11 @@
 
       # Runs inside cage. It only runs the island greeter and counts how it ends; the way out is `entry`
       # below, because a text greeter started in here would draw into the journal, not on the screen.
-      start = pkgs.writeShellScript "island-greeter" ''
+      start = pkgs.writeShellScript "greeter" ''
         export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:$PATH
-        # what the greeter says goes to the journal (journalctl -b -t island-greeter): its own log
+        # what the greeter says goes to the journal (journalctl -b -t greeter): its own log
         # leaves with the greeter user's runtime folder at login
-        exec 2> >(${config.systemd.package}/bin/systemd-cat -t island-greeter) 1>&2
+        exec 2> >(${config.systemd.package}/bin/systemd-cat -t greeter) 1>&2
         ${lib.optionalString config.greeter.softwareGL ''
           # Quickshell then hands cage plain shared-memory buffers, not DMA-BUFs the GPU can't import
           export LIBGL_ALWAYS_SOFTWARE=1
@@ -50,8 +50,8 @@
         export GREETER_SESSIONS=${sessions}
         export GREETER_SESSION='${builtins.toJSON sessionCommand}'
         run=''${XDG_RUNTIME_DIR:?}
-        export GREETER_READY="$run/island-greeter-ready"
-        falls="$run/island-greeter-falls"
+        export GREETER_READY="$run/greeter-ready"
+        falls="$run/greeter-falls"
         rm -f "$GREETER_READY"
         ${quickshell}/bin/quickshell -p ${inputs.quickshell}/greeter &
         pid=$!
@@ -69,7 +69,7 @@
           esac
           exit "$status"
         fi
-        echo "island-greeter: Quickshell didn't come up" >&2
+        echo "greeter: Quickshell didn't come up" >&2
         kill "$pid" 2> /dev/null
         wait "$pid" 2> /dev/null
         echo $(( $(cat "$falls" 2> /dev/null || echo 0) + 1 )) > "$falls"
@@ -80,13 +80,13 @@
       # cage, so it can draw on the screen: a bug in the island greeter can never lock you out. The count
       # lives in the greeter user's runtime folder, which goes when a login ends, so the next login starts
       # with the island greeter again.
-      entry = pkgs.writeShellScript "island-greeter-entry" ''
+      entry = pkgs.writeShellScript "greeter-entry" ''
         export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:$PATH
         run=''${XDG_RUNTIME_DIR:?}
-        falls="$run/island-greeter-falls"
+        falls="$run/greeter-falls"
         if [ "$(cat "$falls" 2> /dev/null || echo 0)" -ge 2 ]; then
-          echo "island-greeter: it fell twice, the text greeter instead" \
-            | ${config.systemd.package}/bin/systemd-cat -t island-greeter
+          echo "greeter: it fell twice, the text greeter instead" \
+            | ${config.systemd.package}/bin/systemd-cat -t greeter
           exec ${lib.getExe pkgs.tuigreet} --time --remember --asterisks --cmd "${lib.concatStringsSep " " sessionCommand}"
         fi
         # cage gives the greeter a Wayland session of its own, on every screen; software rendering is
@@ -108,7 +108,7 @@
         # Where the island leaves what you chose for the login screen (Settings, Lock screen): the greeter user
         # can't open your home, so the pictures are copied here, by you, with no root. Empty or missing, the
         # shipped pictures show.
-        systemd.tmpfiles.rules = [ "d /var/lib/island-greeter 0755 ${user} users -" ];
+        systemd.tmpfiles.rules = [ "d /var/lib/greeter 0755 ${user} users -" ];
 
         # the keyring unlocks with the login password, as it does under ly
         security.pam.services.greetd.enableGnomeKeyring = true;
