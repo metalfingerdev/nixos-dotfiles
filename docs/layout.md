@@ -217,7 +217,7 @@ There is no custom option layer: a host sets them with NixOS's and Home Manager'
   (for instance packages only one machine needs), or for one person through `home-manager.users.<name>`. A host can split
   these into files beside it, because they all merge into its one module: `omen/vscode.nix` links omen's
   VS Code settings and adds its extensions. `time.timeZone` is set per host. Screens and keyboards are the
-  hypr repo's: `hosts/<hostname>.lua`.
+  hypr repo's: `hosts/<hostname>/`.
 - Pictures: the island ships its defaults (the quickshell repo's `assets/`); people change them in its
   Settings, which fall back to the defaults.
 

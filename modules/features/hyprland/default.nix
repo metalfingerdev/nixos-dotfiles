@@ -66,6 +66,9 @@
       ]) ++ lib.optional (!glassMatches)
         "hyprglass is for Hyprland ${glassFor}, but nixpkgs has ${pkgs.hyprland.version}, so it's left out (no liquid glass). Move the flake's hyprglass input to the release for it (github.com/hyprnux/hyprglass/releases).";
       home.file.".config/hypr".source = inputs.hypr;
+      # The programs the hypr config starts, listed in its flake.nix. Low priority: kitty and yazi come
+      # from their own features (configured), and those win a clash in the profile.
+      home.packages = [ (lib.lowPrio (inputs.hypr.lib.mkPackage pkgs)) ];
       # A fixed path, because the Lua config is plain files and can't see store paths. Missing while
       # the plugin is left out; plugins.lua then skips it.
       home.file.".local/lib/hyprland/plugins/hypr-window-rotate.so" = lib.mkIf matches {

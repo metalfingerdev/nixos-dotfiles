@@ -29,15 +29,17 @@
     # is written for one Hyprland, and `main` follows the newest, so a plain update could break the build.
     hyprglass = { url = "github:hyprnux/hyprglass/v1.2.0"; flake = false; };
 
-    # Dotfiles, each its own repo (checked out in config/, ignored here). Only their files are used.
-    hypr = { url = "github:metalfingerdev/hypr"; flake = false; };
-    kitty = { url = "github:metalfingerdev/kitty"; flake = false; };
-    nvim = { url = "github:metalfingerdev/nvim"; flake = false; };
-    quickshell = { url = "github:metalfingerdev/quickshell"; flake = false; };
-    yazi = { url = "github:metalfingerdev/yazi"; flake = false; };
-
+    # Dotfiles, each its own repo (checked out in config/, ignored here). Their files are linked into
+    # ~/.config as they are. Those with a flake.nix also say which programs their config calls
+    # (`lib.mkPackage pkgs`), so this repo doesn't keep that list: they follow our nixpkgs, one of each.
+    hypr = { url = "github:metalfingerdev/hypr"; inputs.nixpkgs.follows = "nixpkgs"; };
+    nvim = { url = "github:metalfingerdev/nvim"; inputs.nixpkgs.follows = "nixpkgs"; };
+    quickshell = { url = "github:metalfingerdev/quickshell"; inputs.nixpkgs.follows = "nixpkgs"; };
+    yazi = { url = "github:metalfingerdev/yazi"; inputs.nixpkgs.follows = "nixpkgs"; };
     # The island agent's program and context (modules/features/nilo-agent runs it).
-    nilo-agent = { url = "github:metalfingerdev/nilo-agent"; flake = false; };
+    nilo-agent = { url = "github:metalfingerdev/nilo-agent"; inputs.nixpkgs.follows = "nixpkgs"; };
+    # No programs to list: kitty's config calls none.
+    kitty = { url = "github:metalfingerdev/kitty"; flake = false; };
   };
 
   outputs = inputs:

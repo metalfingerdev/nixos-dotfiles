@@ -6,7 +6,7 @@
 
   flake.modules.homeManager.yazi = { pkgs, ... }: {
     home.file.".config/yazi".source = inputs.yazi;
-    home.packages = [ pkgs.yazi ];
+    home.packages = [ (inputs.yazi.lib.mkPackage pkgs) ];
     xdg.mimeApps.defaultApplications."application/zip" = "yazi.desktop";
   };
 }

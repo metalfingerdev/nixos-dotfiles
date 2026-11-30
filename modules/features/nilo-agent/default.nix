@@ -39,7 +39,7 @@
     {
       home.packages = [
         (pkgs.writeShellScriptBin "nilo-agent" ''
-          exec ${pkgs.python3}/bin/python3 -I ${inputs.nilo-agent}/agent.py --config ${config} \
+          exec ${inputs.nilo-agent.lib.mkPackage pkgs}/bin/nilo-agent --config ${config} \
             --state "''${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/agent.json" "$@"
         '')
       ];

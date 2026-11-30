@@ -82,7 +82,7 @@ another card.
 | `greeter` | `features/greeter/` | The island's own login screen in place of ly. Remove it from the host's list to go back |
 | `hyprland` | `features/hyprland/` | Hyprland with XWayland, started through UWSM, bringing in `awww` and `quickshell`; deploys `~/.config/hypr` from the [hypr repo](dotfiles.md); builds the `hypr-window-rotate` plugin (with a patch so rotated picture-in-picture video isn't cut off) and the `hyprglass` liquid glass plugin, each left out with a warning when nixpkgs' Hyprland isn't the one it was written for |
 | `awww` | `features/awww/` | The `awww` wallpaper daemon, as a systemd user service |
-| `quickshell` | `features/quickshell/` | Quickshell as a systemd user service that restarts on a crash, the island config from the [quickshell repo](dotfiles.md), `hyprsunset` (night light), `wf-recorder` (screen recording), the clipboard history, the colour picker and `island-calendar` |
+| `quickshell` | `features/quickshell/` | (the programs it calls are listed in the quickshell repo's own `flake.nix`) Quickshell as a systemd user service that restarts on a crash, the island config from the [quickshell repo](dotfiles.md), `hyprsunset` (night light), `wf-recorder` (screen recording), the clipboard history, the colour picker and `island-calendar` |
 | `audio` | `system/audio/` | PipeWire with PulseAudio and ALSA compatibility (incl. 32-bit) and WirePlumber, rtkit; `pavucontrol` and `pulsemixer` |
 | `network` | `system/network/` | NetworkManager and the firewall |
 | `bluetooth` | `system/bluetooth/` | Bluetooth on at boot, Blueman and fast connect. omen's Realtek autosuspend fix is in `omen.nix`, not here |
@@ -121,7 +121,7 @@ How the desktop pieces work together: [The desktop](desktop.md).
 |--------|--------------|
 | `git` | git's shared config and `gh`; git itself comes from `core`. Who you are, and my HTTPS-to-SSH rewrite for GitHub, are in each person's module (`modules/users/`) |
 | `lazygit` | lazygit |
-| `neovim` | Neovim with `~/.config/nvim` from the nvim repo, plus `ripgrep`, `nil` (Nix language server), `nixpkgs-fmt`, Node and gcc for plugins |
+| `neovim` | Neovim with `~/.config/nvim` from the nvim repo, plus `ripgrep`, `nil` (Nix language server), `nixpkgs-fmt`, Node and gcc for plugins (that list is the nvim repo's own `flake.nix`) |
 | `vscode` | VS Code (FHS build, so marketplace extensions with binaries work), direnv, and extensions for Nix, Lua, Qt/QML, TOML, YAML and EditorConfig; omen adds Python, Svelte, ESLint, Prettier, Tailwind and Bun in `omen/vscode.nix`. `nil` and `nixpkgs-fmt` for the Nix extension. Default settings (`features/vscode/_settings.json`) are copied in once and are then yours; a host that links its own file is never seeded (omen: [Dotfiles](dotfiles.md#live-linked-vs-code-settings-optional)) |
 | `python3` | Python 3 with pandas and numpy |
 | `webdev` | Node, pnpm, Bun, TypeScript and its language server, HTML/CSS/JSON/ESLint servers, Svelte language server, Prettier; global installs go to `~/.local/share/pnpm` and `~/.npm-global` (both on `PATH`) |

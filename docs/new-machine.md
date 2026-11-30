@@ -41,7 +41,7 @@ nothing personal (no `agent` or `ai` bundle, no Secure Boot). Dual-booting Windo
 
 Everything in `system/`, `bundles/` and `features/` is shared, so every host picks from the same names.
 A machine's own values (time zone, boot limits, GPU bus IDs) stay in its host folder, and its screens in
-the hypr repo (`hosts/<hostname>.lua`, [Dotfiles](dotfiles.md)).
+the hypr repo (`hosts/<hostname>/`, [Dotfiles](dotfiles.md)).
 
 The `agent` bundle (local models) and the `ai` bundle (Claude Code, Antigravity) are personal: add them
 to the host's list like omen does. Nothing touches `~/.ssh` for you: GitHub over SSH is in my own user

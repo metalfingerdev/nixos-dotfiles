@@ -20,14 +20,21 @@ flake inputs. VS Code's settings are optionally
 Each is a flake input in `flake.nix`:
 
 ```nix
-quickshell = { url = "github:metalfingerdev/quickshell"; flake = false; };
+quickshell = { url = "github:metalfingerdev/quickshell"; inputs.nixpkgs.follows = "nixpkgs"; };
 ```
 
-`flake = false` means "just the files". The feature links them into place:
+The config stays plain files, and the feature links them into place:
 
 ```nix
 home.file.".config/quickshell".source = inputs.quickshell;
 ```
+
+hypr, nvim, quickshell, yazi and nilo-agent also have a `flake.nix` of their own. It lists the programs
+their config calls (the island's cliphist and hyprpicker, Neovim's ripgrep and gcc, the binds' kitty and
+grimblast...) as `lib.mkPackage pkgs`, and the feature installs that, so this repo keeps no such list and
+a config can't call a program that isn't there. They follow this flake's nixpkgs: one of each. Nobody
+needs the `flake.nix`: without Nix, clone the repo into `~/.config` and install the programs from its
+README. kitty has none to list, so it stays `flake = false` ("just the files").
 
 Working copies are checked out in `config/<name>/`, each with its own git history and an `origin` on
 GitHub. This repo ignores `config/` (`.gitignore`), so they never show up in its `git status`.
@@ -89,12 +96,12 @@ nothing and VS Code uses defaults. Extensions are installed by Nix (`modules/fea
 fastfetch isn't a repo: its config is in `modules/features/fastfetch`, and a host sets its logo with
 `programs.fastfetch.settings.logo` (omen's is `modules/hosts/omen/fastfetch.nix`, the picture in `assets/`).
 
-The island takes one value from here, `NIXOS_FLAKE` (the quickshell repo's README, "From the environment"). hypr loads a machine's own screen rule from `config/hypr/hosts/<hostname>.lua` and needs nothing from a host here.
+The island takes one value from here, `NIXOS_FLAKE` (the quickshell repo's README, "From the environment"). hypr loads a machine's own files from `config/hypr/hosts/<hostname>/`, after its generic `modules/`, so they can override any Hyprland setting, and needs nothing from a host here.
 
 ## Adding another config repo
 
 1. Create the repo on GitHub and push the config to it (its files at the top level).
-2. Add an input to `flake.nix`: `foo = { url = "github:metalfingerdev/foo"; flake = false; };`
+2. Add an input to `flake.nix`: `foo = { url = "github:metalfingerdev/foo"; flake = false; };` (or a flake that follows `nixpkgs`, if it lists programs, like the others)
 3. In the feature, take `inputs` in the file's arguments and use
    `home.file.".config/foo".source = inputs.foo;`.
 4. `nix flake lock`, then rebuild.

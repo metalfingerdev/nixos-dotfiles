@@ -87,6 +87,8 @@ Super is the Windows key.
 | Super + scroll | Next / previous workspace |
 | Super + Escape (Caps Lock on omen, which swaps them) | Show / hide the scratchpad |
 | Super + Shift + Escape | Move window to the scratchpad |
+| Super + Ctrl + Escape | Close everything the island has open and go back to rest |
+| Super + Ctrl + Return | Go to the app of the notification on screen |
 
 ### Island
 
