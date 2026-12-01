@@ -13,6 +13,8 @@ in
 
   flake.modules.homeManager.bittorrent = { pkgs, lib, ... }: {
     home.packages = [ pkgs.qbittorrent ];
+    xdg.mimeApps.defaultApplications = lib.genAttrs [ "application/x-bittorrent" "x-scheme-handler/magnet" ]
+      (_: "org.qbittorrent.qBittorrent.desktop");
 
     # qBittorrent rewrites this file at runtime, so seed it once rather than symlinking it from the store.
     home.activation.seedQbittorrentConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
