@@ -54,7 +54,6 @@ flake.nixosConfigurations.omen = inputs.nixpkgs.lib.nixosSystem {
     geforce-gtx-1650-mobile
     amd2nvidia-gpu-offload
     zram                # compressed swap in RAM
-    lid-sleep           # suspend, then hibernate (omen's swapfile is omen/swap.nix)
     desktop             # everything for a working desktop
     terminal            # from bundles/
     development
@@ -107,7 +106,7 @@ A group is just a module that imports others:
 | `modules/users/<name>/` | one person each: the account and git identity (`admin`, and the template `changeme`) |
 | `modules/system/core/` | what every machine needs, split into `bootloader.nix`, `nix.nix`, `etc-nixos.nix`, with `default.nix` grouping them as `core` |
 | `modules/system/desktop/` | `desktop`: core plus everything for the graphical session |
-| `modules/system/<name>/` | one system service each: audio, network, bluetooth, power, usb, ssh, sshd, secure-boot, session, nix-ld, home-manager, auto-upgrade, zram, lid-sleep |
+| `modules/system/<name>/` | one system service each: audio, network, bluetooth, power, usb, ssh, sshd, secure-boot, session, nix-ld, home-manager, auto-upgrade, zram |
 | `modules/system/theme/` | the marin look, split into cursor, gtk and fonts |
 | `modules/bundles/<name>/` | bundles of features: terminal, development, apps, media, editing, gaming, agent, ai |
 | `modules/features/<name>/` | one app or tool each, with any small files it needs beside it (e.g. the Hyprland plugin patch) |

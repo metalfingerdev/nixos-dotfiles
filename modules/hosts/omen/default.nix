@@ -11,7 +11,6 @@
       geforce-gtx-1650-mobile    # the dGPU, off until `nvidia-offload`
       amd2nvidia-gpu-offload     # the iGPU displays, the dGPU renders only when asked
       zram
-      lid-sleep           # suspend, then hibernate into the swapfile (swap.nix)
       greeter             # the island's own login screen instead of ly; remove this line to go back
       desktop
       terminal

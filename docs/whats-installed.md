@@ -23,7 +23,7 @@ workarounds), `zram` (no swapfile), and none of omen's own parts.
 26.05, time zone `Asia/Kolkata`, and `hp_bioscfg` blacklisted to silence an HP BIOS warning. Files beside
 it are only for this machine: `vscode.nix` links VS Code's settings live to `config/vscode` and adds the
 Python, web and Claude Code extensions, `radeon.nix` keeps Electron apps on the Radeon so the GeForce can
-power down, `ollama.nix` picks its CUDA build of Ollama (from the NixOS CUDA cache) and its model, `swap.nix` is the swapfile it hibernates into, and `firefox-start-page.nix` and `fastfetch.nix` are its Marin start page and logo. Its list also adds `admin` and the `agent`,
+power down, `ollama.nix` picks its CUDA build of Ollama (from the NixOS CUDA cache) and its model, `sleep.nix` turns hibernation off, and `firefox-start-page.nix` and `fastfetch.nix` are its Marin start page and logo. Its list also adds `admin` and the `agent`,
 `ai`, `media` and `editing` bundles.
 
 Hybrid graphics: the desktop runs on the Radeon iGPU, and the GeForce stays powered off until you start an
