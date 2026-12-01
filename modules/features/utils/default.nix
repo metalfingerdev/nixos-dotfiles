@@ -15,6 +15,7 @@
       p7zip
       xclip
       btop
+      bluetuith
       file
       jq
       gifsicle
