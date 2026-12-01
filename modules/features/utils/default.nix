@@ -16,6 +16,7 @@
       xclip
       btop
       bluetuith
+      wiremix
       file
       jq
       gifsicle
