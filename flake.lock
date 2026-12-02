@@ -258,11 +258,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796211411,
-        "narHash": "sha256-MXAJMCYGSeoyTntW9vb7jff/uc00n6xax2p/jjFhB1U=",
+        "lastModified": 1796216937,
+        "narHash": "sha256-bVeMT+e/RWD1z5YA+ckgQGDHyWOmFUyc2S3OnYsq6mQ=",
         "owner": "metalfingerdev",
         "repo": "quickshell",
-        "rev": "72eebf7589716eb53bc2fa72e0b02f0d02032308",
+        "rev": "897628a913269412556bbcfca8a324d998749afb",
         "type": "github"
       },
       "original": {
