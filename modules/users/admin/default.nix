@@ -16,8 +16,6 @@
         name = "metalfingerdev";
         email = "prajwalpal@protonmail.com";
       };
-      # GitHub over SSH, with that key, even for https:// remotes
-      programs.git.settings.url."git@github.com:".insteadOf = "https://github.com/";
     };
   };
 }
