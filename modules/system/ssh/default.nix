@@ -6,8 +6,11 @@
     programs.ssh = {
       enable = true;
       enableDefaultConfig = false;
+      # GitHub's SSH on port 443 (ssh.github.com): some networks let port 22 open and then hang the handshake,
+      # and 443 goes through wherever HTTPS does. Same key, same host key, same `git@github.com:` remotes.
       settings."github.com" = {
-        HostName = "github.com";
+        HostName = "ssh.github.com";
+        Port = 443;
         User = "git";
         IdentityFile = "~/.ssh/id_ed25519_github";
         IdentitiesOnly = true;

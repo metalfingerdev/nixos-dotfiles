@@ -8,6 +8,12 @@
     programs.git.enable = true;
     programs.git.package = null; # core installs git; this only writes the config
     home.packages = [ pkgs.gh ];
+    # HTTPS remotes log in with gh's token (`gh auth login` once), as `gh auth setup-git` would set up:
+    # SSH and HTTPS both work, whichever a remote uses.
+    programs.git.settings.credential = {
+      "https://github.com".helper = [ "" "!${pkgs.gh}/bin/gh auth git-credential" ];
+      "https://gist.github.com".helper = [ "" "!${pkgs.gh}/bin/gh auth git-credential" ];
+    };
 
     # Nix does not read gh's login, so bridge it: on each activation copy the gh token into the
     # user's nix.conf (mode 600, outside the store and the repo) so flake updates of GitHub inputs
