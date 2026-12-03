@@ -20,6 +20,8 @@
       file
       jq
       gifsicle
+      yt-dlp
+      ffmpeg
     ];
   };
 }
