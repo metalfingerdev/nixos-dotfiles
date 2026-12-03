@@ -13,5 +13,8 @@
       # Keeps video memory across suspend, so apps on the GPU survive it.
       powerManagement.enable = true;
     };
+    # btop reads NVIDIA cards through the driver's libnvidia-ml, and nixpkgs only puts the driver's
+    # library path in btop with cudaSupport. With PRIME offload, an open btop keeps the card awake.
+    nixpkgs.overlays = [ (final: prev: { btop = prev.btop.override { cudaSupport = true; }; }) ];
   };
 }
