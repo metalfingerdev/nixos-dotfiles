@@ -27,6 +27,9 @@
       # Ollama's default is 4k below 24 GB of VRAM, and an agent's prompt (tools, files) fills that at once.
       # 8k fits 4 GB of VRAM with a 2B model; a bigger window needs more.
       environmentVariables.OLLAMA_CONTEXT_LENGTH = "8192";
+      # Free VRAM llama.cpp keeps back when placing layers (MiB). The vision projector's ~890 MiB worst case
+      # is added on top, so Ollama's default (~800) came up 100 MiB short and left 2 of 25 layers on the CPU.
+      environmentVariables.LLAMA_ARG_FIT_TARGET = "512";
     };
   };
 }
