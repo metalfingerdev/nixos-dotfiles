@@ -317,11 +317,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796380162,
-        "narHash": "sha256-OqKVcx/92TGYLLQn7gasIrah1tAUOumm4ov3GlvTCfs=",
+        "lastModified": 1796381462,
+        "narHash": "sha256-GHAzvN2nqNNxZ9bAURSf4hZyx0R1gNOKBTx0Q7n6RUc=",
         "owner": "AIZEN-Hado",
         "repo": "Sentinel",
-        "rev": "23cd09e582b19a164572cd48179374a0d769ffce",
+        "rev": "304a1b95ad8e423c1434474122874a98efae1d21",
         "type": "github"
       },
       "original": {
