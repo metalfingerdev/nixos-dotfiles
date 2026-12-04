@@ -1,6 +1,9 @@
 { self, inputs, ... }:
 {
-  flake.modules.nixos.nilo-agent.home-manager.sharedModules = [ self.modules.homeManager.nilo-agent ];
+  flake.modules.nixos.nilo-agent = {
+    imports = with self.modules.nixos; [ ollama searxng ];
+    home-manager.sharedModules = [ self.modules.homeManager.nilo-agent ];
+  };
 
   # The island's Agent (config/quickshell, services/Agent.qml) runs `nilo-agent` and talks JSON lines to it.
   # The program is the nilo-agent input (a fork of Nihil-Shell's Nilo, MIT). All three of its levels are
@@ -9,13 +12,14 @@
   flake.modules.homeManager.nilo-agent = { pkgs, lib, osConfig, ... }@hm:
     let
       ollama = osConfig.services.ollama;
+      searx = osConfig.services.searx.settings.server;
       config = pkgs.writeText "nilo.json" (builtins.toJSON {
         ollama = "http://${ollama.host}:${toString ollama.port}";
         language = "en";
         # Ollama's own list and window: features/ollama stays the one place to change them
         models = map (tag: { inherit tag; label = tag; }) ollama.loadModels;
         contextLength = lib.toInt ollama.environmentVariables.OLLAMA_CONTEXT_LENGTH;
-        searxng = "http://127.0.0.1:8888";
+        searxng = "http://${searx.bind_address}:${toString searx.port}";
         ddgr = "${pkgs.ddgr}/bin/ddgr";
         git = "${pkgs.git}/bin/git";
         bash = "${pkgs.bash}/bin/bash";

@@ -1,13 +1,11 @@
-{ self, ... }:
+{ ... }:
 {
-  flake.modules.nixos.ssh.home-manager.sharedModules = [ self.modules.homeManager.ssh ];
-
-  flake.modules.homeManager.ssh = { lib, ... }: {
+  # my ~/.ssh/config: github with my key
+  flake.modules.nixos.admin.home-manager.users.admin = { lib, ... }: {
     programs.ssh = {
       enable = true;
       enableDefaultConfig = false;
-      # GitHub's SSH on port 443 (ssh.github.com): some networks let port 22 open and then hang the handshake,
-      # and 443 goes through wherever HTTPS does. Same key, same host key, same `git@github.com:` remotes.
+      # github over 443 (ssh.github.com), some networks hang port 22; same key and git@github.com: remotes
       settings."github.com" = {
         HostName = "ssh.github.com";
         Port = 443;
@@ -16,18 +14,14 @@
         IdentitiesOnly = true;
       };
     };
-
-    # home-manager normally symlinks ~/.ssh/config into /nix/store, which
-    # fails OpenSSH's strict ownership/permission check ("Bad owner or
-    # permissions"). Replace the symlink with a real, 600-mode copy.
+    # hm links ~/.ssh/config into the store -> openssh "Bad owner or permissions", so swap in a 600 copy
     home.activation.deSymlinkSshConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       if [ -L "$HOME/.ssh/config" ]; then
         run install -m600 "$(readlink -f "$HOME/.ssh/config")" "$HOME/.ssh/config.tmp"
         run mv "$HOME/.ssh/config.tmp" "$HOME/.ssh/config"
       fi
     '';
-    # Otherwise a changed config moves that copy to config.backup, and the change after that fails
-    # because the backup already exists.
+    # else the next change moves the copy to config.backup and the one after fails on it
     home.activation.dropSshConfigCopy = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
       [ -L "$HOME/.ssh/config" ] || run rm -f "$HOME/.ssh/config"
     '';

@@ -15,13 +15,16 @@
       "https://gist.github.com".helper = [ "" "!${pkgs.gh}/bin/gh auth git-credential" ];
     };
 
-    # Nix does not read gh's login, so bridge it: on each activation copy the gh token into the
-    # user's nix.conf (mode 600, outside the store and the repo) so flake updates of GitHub inputs
-    # are not rate-limited. Skipped when gh is not logged in.
+    # gh token -> user nix.conf so flake updates aren't rate-limited (600, outside the store)
+    # only swaps the access-tokens line, the rest of the file stays; skipped if gh isn't logged in or it's a link
     home.activation.nixGithubToken = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if ${pkgs.gh}/bin/gh auth status >/dev/null 2>&1; then
-        mkdir -p "${config.xdg.configHome}/nix"
-        (umask 077; echo "access-tokens = github.com=$(${pkgs.gh}/bin/gh auth token)" > "${config.xdg.configHome}/nix/nix.conf")
+      conf="${config.xdg.configHome}/nix/nix.conf"
+      if ${pkgs.gh}/bin/gh auth status >/dev/null 2>&1 && [ ! -L "$conf" ]; then
+        mkdir -p "$(dirname "$conf")"
+        (umask 077
+         { grep -v '^access-tokens' "$conf" 2>/dev/null || true
+           echo "access-tokens = github.com=$(${pkgs.gh}/bin/gh auth token)"; } > "$conf.tmp"
+         mv "$conf.tmp" "$conf")
       fi
     '';
   };

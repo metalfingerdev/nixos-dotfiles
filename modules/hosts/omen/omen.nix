@@ -6,7 +6,6 @@
     nixpkgs.hostPlatform = "x86_64-linux";
     networking.hostName = "omen";
     time.timeZone = "Asia/Kolkata";
-    # VS Code's omen-only parts are in vscode.nix and radeon.nix, beside this file.
     system.stateVersion = "26.05";
 
     # The EFI partition is 196 MB, shared with Windows 11's boot manager, and every kernel + initrd
@@ -16,6 +15,8 @@
 
     # HP BIOS warning suppress
     boot.blacklistedKernelModules = [ "hp_bioscfg" ];
+    # btop sees the geforce only with cudaSupport (libnvidia-ml), an open btop keeps it awake
+    nixpkgs.overlays = [ (final: prev: { btop = prev.btop.override { cudaSupport = true; }; }) ];
 
     # Hybrid graphics (the `amd2nvidia-gpu-offload` module): bus IDs from lspci (01:00.0 and 06:00.0, in decimal).
     hardware.nvidia.prime = {

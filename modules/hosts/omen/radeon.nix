@@ -5,7 +5,7 @@
   # libraries see only the Radeon. Apps started from their terminals inherit this, so `nvidia-offload`
   # there gets the Radeon too. The wrapper also tells them to keep secrets in GNOME Keyring (system/session):
   # they pick a keyring by the desktop they recognise, don't know Hyprland, and would fall back to weak
-  # encryption. Needs `development` (VS Code) and `ai` (Antigravity).
+  # encryption. Applies where VS Code / Antigravity are on.
   flake.modules.nixos.omen.home-manager.sharedModules = [
     ({ pkgs, ... }:
       let

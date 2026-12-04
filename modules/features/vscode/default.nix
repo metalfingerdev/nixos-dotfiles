@@ -2,7 +2,7 @@
 {
   flake.modules.nixos.vscode.home-manager.sharedModules = [ self.modules.homeManager.vscode ];
 
-  flake.modules.homeManager.vscode = { config, lib, pkgs, ... }:
+  flake.modules.homeManager.vscode = { lib, pkgs, ... }:
     {
     # mkhl.direnv needs direnv on PATH. features/shell enables it too; mkDefault keeps this feature self-contained.
     programs.direnv = {
@@ -10,22 +10,16 @@
       nix-direnv.enable = lib.mkDefault true;
     };
 
-    # the Nix extension's language server and formatter (_settings.json names them)
+    # the nix extension's language server and formatter
     home.packages = [ pkgs.nil pkgs.nixpkgs-fmt ];
 
-    # Default settings, copied once and then yours: a Home Manager-managed settings.json is a read-only
-    # link, and VS Code's Settings UI fails to save into it. Skipped when a host links its own (omen).
-    home.activation.vscodeSettings = lib.mkIf (!(config.xdg.configFile ? "Code/User/settings.json"))
-      (lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        f="${config.xdg.configHome}/Code/User/settings.json"
-        [ -e "$f" ] || [ -L "$f" ] || run install -Dm644 ${./_settings.json} "$f"
-      '');
+    # no settings.json here: whose settings they are is the user's call (users/admin/vscode.nix links them live)
 
     programs.vscode = {
       enable = true;
       package = lib.mkDefault pkgs.vscode-fhs; # the FHS build: marketplace extensions with binaries crash otherwise
       # What every machine of this flake needs: Nix, Lua (hypr's config), QML (the island), and the basics.
-      # Language extras (Python, web) belong to the host's own module (see hosts/omen/vscode.nix).
+      # Language extras (Python, web) belong to the user (see users/admin/vscode.nix).
       profiles.default.extensions = (with pkgs.vscode-extensions; [
         jnoortheen.nix-ide
         mkhl.direnv

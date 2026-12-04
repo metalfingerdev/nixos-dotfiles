@@ -1,19 +1,23 @@
 { self, ... }:
 {
-  flake.modules.nixos.crush.home-manager.sharedModules = [ self.modules.homeManager.crush ];
+  flake.modules.nixos.crush = {
+    imports = with self.modules.nixos; [ ollama searxng ];
+    home-manager.sharedModules = [ self.modules.homeManager.crush ];
+  };
 
   # Crush (charmbracelet): a terminal coding agent, like Claude Code, talking to the local Ollama.
   # The launcher's Coding agent action and Super+Alt+Return run `crush`; `?question` is the island's Agent.
   flake.modules.homeManager.crush = { lib, osConfig, pkgs, ... }:
     let
       ollama = osConfig.services.ollama;
+      searx = osConfig.services.searx.settings.server;
     in {
     home.packages = [ pkgs.crush ];
 
     xdg.configFile."crush/crush.json".text = builtins.toJSON {
       providers.ollama = {
         name = "Ollama";
-        base_url = "http://127.0.0.1:11434/v1/";
+        base_url = "http://${ollama.host}:${toString ollama.port}/v1/";
         type = "openai-compat";
         # Ollama's own list and window, so the host that chooses them is the one place to change them.
         models = map (tag: {
@@ -28,7 +32,7 @@
       mcp.searxng = {
         type = "stdio";
         command = "${pkgs.mcp-searxng}/bin/mcp-searxng";
-        env = { SEARXNG_URL = "http://127.0.0.1:8888"; SEARXNG_LITE_TOOLS = "true"; };
+        env = { SEARXNG_URL = "http://${searx.bind_address}:${toString searx.port}"; SEARXNG_LITE_TOOLS = "true"; };
         enabled_tools = [ "searxng_web_search" "web_url_read" ];
       };
       permissions = {

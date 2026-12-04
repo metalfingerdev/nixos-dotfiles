@@ -1,6 +1,6 @@
 { ... }:
 {
-  # Ollama on omen's GTX 1650 (Turing, sm_75, 4 GB of VRAM). Needs `agent`. Merged into the `omen` module.
+  # Ollama on omen's GTX 1650 (Turing, sm_75, 4 GB of VRAM). applies where `agent` is on.
   flake.modules.nixos.omen = { pkgs, ... }: {
     # cache.nixos.org carries no CUDA (unfree): the NixOS CUDA team's cache does (wiki.nixos.org/wiki/CUDA).
     # A rebuild only uses caches the running system already knows, so give it this one on the first build

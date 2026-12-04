@@ -97,7 +97,7 @@
       options.greeter.softwareGL = lib.mkEnableOption "software GL for the greeter's Quickshell (for VMs whose GPU can't import its DMA-BUFs)";
 
       config = {
-        services.displayManager.ly.enable = lib.mkForce false;
+        services.displayManager.ly.enable = false;
         services.greetd = {
           enable = true;
           settings.default_session = {

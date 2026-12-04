@@ -1,10 +1,8 @@
-{ self, ... }:
+{ ... }:
 {
   # My account and git identity, for my machines only (omen, home). Kept apart from the shared git
   # feature: identity is per person. Someone new copies modules/users/changeme.
   flake.modules.nixos.admin = {
-    # ~/.ssh/config for GitHub with my key (~/.ssh/id_ed25519_github): mine, not every machine's.
-    imports = [ self.modules.nixos.ssh ];
     users.users.admin = {
       isNormalUser = true;
       description = "admin";

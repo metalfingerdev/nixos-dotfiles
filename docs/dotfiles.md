@@ -86,15 +86,14 @@ for n in hypr kitty nvim quickshell yazi vscode; do git clone git@github.com:met
 
 ## Live-linked VS Code settings (optional)
 
-omen (`modules/hosts/omen/vscode.nix`) sets `xdg.configFile."Code/User/settings.json".source` to `config/vscode/settings.json`, linking VS Code's `settings.json`
+My user module (`modules/users/admin/vscode.nix`) sets `xdg.configFile."Code/User/settings.json".source` to `config/vscode/settings.json`, linking VS Code's `settings.json`
 straight to a file (`mkOutOfStoreSymlink`) instead of a store copy. Edits, including ones from VS Code's
-settings UI, apply with no rebuild, and you commit them in that repo whenever you like. Without it (as in
-`hosts/example`), the shared defaults in `modules/features/vscode/_settings.json` are copied in once, and
-from then on the file is VS Code's. If the file is missing, the link points at
+settings UI, apply with no rebuild, and you commit them in that repo whenever you like. The shared feature keeps no
+settings of its own: without a user's link, VS Code writes its own file. If the linked file is missing, the link points at
 nothing and VS Code uses defaults. Extensions are installed by Nix (`modules/features/vscode`).
 
-fastfetch isn't a repo: its config is in `modules/features/fastfetch`, and a host sets its logo with
-`programs.fastfetch.settings.logo` (omen's is `modules/hosts/omen/fastfetch.nix`, the picture in `assets/`).
+fastfetch isn't a repo: its config is in `modules/features/fastfetch`, and a user sets their logo with
+`programs.fastfetch.settings.logo` (mine is `modules/users/admin/shell.nix`, the picture in `assets/`).
 
 The island takes one value from here, `NIXOS_FLAKE` (the quickshell repo's README, "From the environment"). hypr loads a machine's own files from `config/hypr/hosts/<hostname>/`, after its generic `modules/`, so they can override any Hyprland setting, and needs nothing from a host here.
 
