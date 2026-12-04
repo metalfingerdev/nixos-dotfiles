@@ -8,5 +8,6 @@
     vscode
     python3
     webdev
+    codeforces
   ];
 }
