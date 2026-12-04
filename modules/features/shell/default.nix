@@ -33,6 +33,10 @@
     programs.fzf.enable = true; # Ctrl-R history, Ctrl-T files, Alt-C directories
     programs.zoxide.enable = true; # `z` jumps to directories by frecency
     programs.bat.enable = true;
+    programs.carapace.enable = true; # tab completion for flags and subcommands of hundreds of CLIs
+    programs.lsd.enable = true; # ls with colours and icons; its bash integration aliases ls, ll, la, lla, lt, llt
+    # The prompt; the host picks its look (useTheme or settings)
+    programs.oh-my-posh.enable = true;
 
     # `rebuild` also tells the island's activity (Activities.qml), which shows it while it runs and says how
     # it ended. The calls are best effort (no island running changes nothing) and the exit status is the
