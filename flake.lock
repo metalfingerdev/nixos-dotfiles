@@ -284,6 +284,7 @@
         "nixpkgs": "nixpkgs",
         "nvim": "nvim",
         "quickshell": "quickshell",
+        "sentinel": "sentinel",
         "yazi": "yazi",
         "zen-browser": "zen-browser"
       }
@@ -306,6 +307,26 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "sentinel": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796380162,
+        "narHash": "sha256-OqKVcx/92TGYLLQn7gasIrah1tAUOumm4ov3GlvTCfs=",
+        "owner": "AIZEN-Hado",
+        "repo": "Sentinel",
+        "rev": "23cd09e582b19a164572cd48179374a0d769ffce",
+        "type": "github"
+      },
+      "original": {
+        "owner": "AIZEN-Hado",
+        "repo": "Sentinel",
         "type": "github"
       }
     },

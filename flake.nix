@@ -38,6 +38,8 @@
     yazi = { url = "github:metalfingerdev/yazi"; inputs.nixpkgs.follows = "nixpkgs"; };
     # The island agent's program and context (modules/features/nilo-agent runs it).
     nilo-agent = { url = "github:metalfingerdev/nilo-agent"; inputs.nixpkgs.follows = "nixpkgs"; };
+    # Sentinel, my security monitor: its package and NixOS service (modules/system/sentinel).
+    sentinel = { url = "github:AIZEN-Hado/Sentinel"; inputs.nixpkgs.follows = "nixpkgs"; };
     # No programs to list: kitty's config calls none.
     kitty = { url = "github:metalfingerdev/kitty"; flake = false; };
   };

@@ -11,6 +11,7 @@
       geforce-gtx-1650-mobile    # the dGPU, off until `nvidia-offload`
       amd2nvidia-gpu-offload     # the iGPU displays, the dGPU renders only when asked
       zram
+      sentinel            # security monitor: new programs and connections, alerts in journalctl -u sentinel
       greeter             # the island's own login screen instead of ly; remove this line to go back
       desktop
       terminal
