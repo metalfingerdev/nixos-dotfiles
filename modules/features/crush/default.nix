@@ -1,31 +1,28 @@
 { self, ... }:
 {
-  flake.modules.nixos.crush = {
-    imports = with self.modules.nixos; [ ollama searxng ];
-    home-manager.sharedModules = [ self.modules.homeManager.crush ];
-  };
-
   # Crush (charmbracelet): a terminal coding agent, like Claude Code, talking to the local Ollama.
   # The launcher's Coding agent action and Super+Alt+Return run `crush`; `?question` is the island's Agent.
-  flake.modules.homeManager.crush = { lib, osConfig, pkgs, ... }:
+  # Its config is /etc/crush/crush.json, which crush reads by itself (lowest priority, under ~/.config/crush).
+  flake.modules.nixos.crush = { config, lib, pkgs, ... }:
     let
-      ollama = osConfig.services.ollama;
-      searx = osConfig.services.searx.settings.server;
+      llm = config.services.ollama;
+      searx = config.services.searx.settings.server;
     in {
-    home.packages = [ pkgs.crush ];
+    imports = with self.modules.nixos; [ ollama searxng ];
+    environment.systemPackages = [ pkgs.crush ];
 
-    xdg.configFile."crush/crush.json".text = builtins.toJSON {
+    environment.etc."crush/crush.json".text = builtins.toJSON {
       providers.ollama = {
         name = "Ollama";
-        base_url = "http://${ollama.host}:${toString ollama.port}/v1/";
+        base_url = "http://${llm.host}:${toString llm.port}/v1/";
         type = "openai-compat";
         # Ollama's own list and window, so the host that chooses them is the one place to change them.
         models = map (tag: {
           id = tag;
           name = tag;
-          context_window = lib.toInt ollama.environmentVariables.OLLAMA_CONTEXT_LENGTH;
+          context_window = lib.toInt llm.environmentVariables.OLLAMA_CONTEXT_LENGTH;
           default_max_tokens = 2048;
-        }) ollama.loadModels;
+        }) llm.loadModels;
       };
       # The web, through the local SearXNG (features/searxng). Every tool's description takes room in the
       # 8k window, so the lite descriptions, and only searching and reading a page.
