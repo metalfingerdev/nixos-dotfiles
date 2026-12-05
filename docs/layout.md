@@ -101,7 +101,7 @@ A group is just a module that imports others:
 | Folder | Holds |
 |--------|-------|
 | `modules/parts.nix` | flake-parts setup: enables `flake.modules`, sets the system to `x86_64-linux` |
-| `modules/lib/` | helpers for the other modules, under `self.lib`: `optionalPatch` applies a patch only while it still matches |
+| `modules/lib/` | helpers for the other modules, under `self.lib`: `optionalPatch` applies a patch only while it still matches, `flakePath` is the checkout as `~/…` (one helper per file, merged into `flake.lib` by parts.nix) |
 | `modules/hosts/<host>/` | `default.nix` (the `nixosConfigurations` entry and its list) and `<host>.nix` (what only that machine has, as the module `<host>`) |
 | `modules/users/<name>/` | one person each: the account and git identity (`admin`, and the template `changeme`) |
 | `modules/system/core/` | what every machine needs, split into `bootloader.nix`, `nix.nix`, `etc-nixos.nix`, with `default.nix` grouping them as `core` |

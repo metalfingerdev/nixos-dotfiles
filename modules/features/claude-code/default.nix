@@ -5,7 +5,7 @@
   flake.modules.homeManager.claude-code = { config, lib, pkgs, ... }:
     let
       home = config.home.homeDirectory;
-      flake = lib.replaceStrings [ home ] [ "~" ] config.home.sessionVariables.NIXOS_FLAKE;
+      flake = self.lib.flakePath config;
       # rm -rf on the root, the home folder or this checkout, with its flags in any order
       rmRules = lib.concatMap (flags: map (target: "Bash(rm ${flags} ${target})") [ "/" "/*" "~*" "$HOME*" "${home}*" "${flake}*" ])
         [ "-rf" "-fr" "-r -f" "-f -r" "-rf --" "-fr --" ];

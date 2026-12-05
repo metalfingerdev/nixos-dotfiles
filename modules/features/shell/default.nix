@@ -6,7 +6,7 @@
     let
       # Baked in at build time, not read from $NIXOS_FLAKE at run time: hm-session-vars.sh exports a
       # guard, so a terminal in a session that sourced an older copy never sees a newly added variable.
-      flake = lib.replaceStrings [ config.home.homeDirectory ] [ "~" ] config.home.sessionVariables.NIXOS_FLAKE;
+      flake = self.lib.flakePath config;
     in {
     programs.bash = {
       enable = true;

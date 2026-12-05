@@ -7,16 +7,8 @@
   # `greeter.softwareGL = true;` in that host.
   flake.modules.nixos.greeter = { config, lib, pkgs, ... }:
     let
-      # WebP is a Qt image plugin that nixpkgs' quickshell lacks (features/quickshell wraps it the same way)
-      quickshell = pkgs.symlinkJoin {
-        name = "quickshell-greeter";
-        paths = [ pkgs.quickshell ];
-        nativeBuildInputs = [ pkgs.makeWrapper ];
-        postBuild = ''
-          wrapProgram $out/bin/quickshell \
-            --prefix QT_PLUGIN_PATH : ${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}
-        '';
-      };
+      # the island's quickshell (WebP plugin for the GIFs and all), as features/quickshell runs it
+      quickshell = inputs.quickshell.lib.mkPackage pkgs;
       # The accounts the greeter offers: the host's normal users, so a renamed or added account needs no edit
       # here. The first by name is the default one and owns the pictures folder.
       users = lib.attrNames (lib.filterAttrs (_: u: u.isNormalUser) config.users.users);
@@ -52,6 +44,7 @@
         run=''${XDG_RUNTIME_DIR:?}
         export GREETER_READY="$run/greeter-ready"
         falls="$run/greeter-falls"
+        fell() { echo $(( $(cat "$falls" 2> /dev/null || echo 0) + 1 )) > "$falls"; }
         rm -f "$GREETER_READY"
         ${quickshell}/bin/quickshell -p ${inputs.quickshell}/greeter &
         pid=$!
@@ -65,14 +58,14 @@
           wait "$pid" || status=$?
           case $status in
             0 | 130 | 143) rm -f "$falls" ;;
-            *) echo $(( $(cat "$falls" 2> /dev/null || echo 0) + 1 )) > "$falls" ;;
+            *) fell ;;
           esac
           exit "$status"
         fi
         echo "greeter: Quickshell didn't come up" >&2
         kill "$pid" 2> /dev/null
         wait "$pid" 2> /dev/null
-        echo $(( $(cat "$falls" 2> /dev/null || echo 0) + 1 )) > "$falls"
+        fell
         exit 1
       '';
 

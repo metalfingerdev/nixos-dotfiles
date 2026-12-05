@@ -11,5 +11,7 @@
       imports = [ module ];
     }));
   };
+  # one helper per file in modules/lib, merged
+  options.flake.lib = lib.mkOption { type = lib.types.lazyAttrsOf lib.types.raw; default = { }; };
   config.systems = [ "x86_64-linux" ];
 }
