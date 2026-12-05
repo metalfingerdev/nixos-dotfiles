@@ -6,7 +6,6 @@
     imports = with self.modules.nixos; [
       bootloader
       nix
-      home-manager
       nix-ld
       etc-nixos
     ];

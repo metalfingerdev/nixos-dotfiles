@@ -5,7 +5,6 @@
     nixpkgs.url     = "nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
-    home-manager    = { url = "github:nix-community/home-manager"; inputs.nixpkgs.follows = "nixpkgs"; };
     lanzaboote      = { url = "github:nix-community/lanzaboote"; inputs.nixpkgs.follows = "nixpkgs"; };    # secure boot
     sentinel        = { url = "github:AIZEN-Hado/Sentinel"; inputs.nixpkgs.follows = "nixpkgs"; };         # security monitor
     hyprglass       = { url = "github:hyprnux/hyprglass/v1.2.0"; flake = false; };                         # pinned, main needs unreleased Hyprland

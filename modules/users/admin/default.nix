@@ -12,6 +12,5 @@
       name = "metalfingerdev";
       email = "prajwalpal@protonmail.com";
     };
-    home-manager.users.admin.home.stateVersion = "26.05";
   };
 }

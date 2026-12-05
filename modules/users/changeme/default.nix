@@ -20,6 +20,5 @@ in
     # programs.git.config.user = { name = "Your Name"; email = "you@example.com"; };
     # Cloned somewhere other than ~/nixos-dotfiles:
     # environment.sessionVariables.NIXOS_FLAKE = "/path/to/checkout";
-    home-manager.users.${user}.home.stateVersion = "26.05";
   };
 }
