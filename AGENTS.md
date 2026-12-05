@@ -56,4 +56,4 @@ Ollama (127.0.0.1:11434), SearXNG (:8888), Crush. Everything is bound to localho
   `nix shell nixpkgs#tool -c tool ...`. Python projects: `uv`.
 - Build, never switch: `nixos-rebuild build --flake .#omen` (Crush asks before running it: its block list
   works on the command name). Each agent's deny list is in its own feature (`crush`, `claude-code`).
-- Project skills live in `.claude/skills/` (`add-nix-feature`, `prompt-budget`).
+- Project skills live in `.claude/skills/` (`add-nix-feature`, `prompt-budget`, `thermo-nuclear-code-quality-review`, and from mattpocock/skills, MIT: `improve-codebase-architecture`, `codebase-design`, `domain-modeling`, `grilling`).
