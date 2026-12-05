@@ -1,17 +1,6 @@
 { inputs, self, ... }:
 {
-  flake.modules.nixos.hyprland = { ... }: {
-    # awww and quickshell are user services of the graphical session (Super+R restarts them).
-    imports = with self.modules.nixos; [ awww quickshell ];
-    home-manager.sharedModules = [ self.modules.homeManager.hyprland ];
-    programs.hyprland = {
-      enable = true;
-      xwayland.enable = true;
-      withUWSM = true;
-    };
-  };
-
-  flake.modules.homeManager.hyprland = { lib, pkgs, ... }:
+  flake.modules.nixos.hyprland = { lib, pkgs, ... }:
     let
       # Rotates single windows (config/hypr/modules/plugins.lua). Each release is tagged for the
       # Hyprland it builds against (v0.57.0+1 is for 0.57), and a plugin only loads into that one. When
@@ -59,23 +48,27 @@
         '';
         meta.description = "Liquid Glass blur, lens and refraction for Hyprland windows and layers";
       };
+      # the plugins that match this Hyprland, in one folder hypr's plugins.lua reads (HYPR_PLUGIN_DIR)
+      pluginDir = pkgs.linkFarm "hyprland-plugins" (
+        lib.optional matches { name = "hypr-window-rotate.so"; path = "${windowRotate}/lib/hyprland/plugins/hypr-window-rotate.so"; }
+        ++ lib.optional glassMatches { name = "hyprglass.so"; path = "${glass}/lib/hyprland/plugins/hyprglass.so"; });
     in
     {
+      # awww and quickshell are user services of the graphical session (Super+R restarts them). The rest are
+      # the programs the hypr config starts (its binds), so a machine with the config can't be missing one.
+      imports = with self.modules.nixos; [ awww quickshell kitty yazi firefox fastfetch utils ];
+      programs.hyprland = {
+        enable = true;
+        xwayland.enable = true;
+        withUWSM = true;
+      };
+      # Hyprland looks in /etc/xdg/hypr after ~/.config/hypr: the hypr repo, read-only
+      environment.etc."xdg/hypr".source = inputs.hypr;
+      environment.sessionVariables.HYPR_PLUGIN_DIR = "${pluginDir}";
+
       warnings = (if matches then subsurfaceFix.warnings else [
         "hypr-window-rotate ${version} is for Hyprland ${lib.versions.majorMinor version}, but nixpkgs has ${pkgs.hyprland.version}, so it's left out (no window rotation). Bump its version and hash in modules/features/hyprland."
       ]) ++ lib.optional (!glassMatches)
         "hyprglass is for Hyprland ${glassFor}, but nixpkgs has ${pkgs.hyprland.version}, so it's left out (no liquid glass). Move the flake's hyprglass input to the release for it (github.com/hyprnux/hyprglass/releases).";
-      home.file.".config/hypr".source = inputs.hypr;
-      # The programs the hypr config starts, listed in its flake.nix. Low priority: kitty and yazi come
-      # from their own features (configured), and those win a clash in the profile.
-      home.packages = [ (lib.lowPrio (inputs.hypr.lib.mkPackage pkgs)) ];
-      # A fixed path, because the Lua config is plain files and can't see store paths. Missing while
-      # the plugin is left out; plugins.lua then skips it.
-      home.file.".local/lib/hyprland/plugins/hypr-window-rotate.so" = lib.mkIf matches {
-        source = "${windowRotate}/lib/hyprland/plugins/hypr-window-rotate.so";
-      };
-      home.file.".local/lib/hyprland/plugins/hyprglass.so" = lib.mkIf glassMatches {
-        source = "${glass}/lib/hyprland/plugins/hyprglass.so";
-      };
     };
 }
