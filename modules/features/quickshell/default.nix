@@ -23,6 +23,9 @@
         partOf = [ "graphical-session.target" ];
         after = [ "graphical-session.target" ];
         wantedBy = [ "graphical-session.target" ];
+        # NixOS gives a unit only coreutils, grep, sed and systemd on PATH; the island runs sh, ip, awww,
+        # dbus-monitor... so it gets the system's, as a login shell has
+        path = [ "/run/wrappers" "/run/current-system/sw" ];
         # user units don't get the shell's session variables (Generations.qml reads NIXOS_FLAKE)
         environment = {
           NIXOS_FLAKE = lib.replaceStrings [ "\${HOME}" ] [ "%h" ] config.environment.sessionVariables.NIXOS_FLAKE;

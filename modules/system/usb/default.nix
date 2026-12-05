@@ -14,6 +14,7 @@
       partOf = [ "graphical-session.target" ];
       after = [ "graphical-session.target" ];
       wantedBy = [ "graphical-session.target" ];
+      path = [ "/run/wrappers" "/run/current-system/sw" ];    # it opens what it mounts (xdg-open), notifies
       serviceConfig.ExecStart = "${pkgs.udiskie}/bin/udiskie --automount --notify --no-tray";
     };
   };
