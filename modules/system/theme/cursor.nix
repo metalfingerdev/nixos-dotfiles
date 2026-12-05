@@ -1,20 +1,16 @@
-{ self, ... }:
 {
-  # The macOS cursor, for GTK, X11 apps and Hyprland (hypr's env.lua names it too).
-  flake.modules.nixos.cursor.home-manager.sharedModules = [ self.modules.homeManager.cursor ];
-
-  flake.modules.homeManager.cursor = { pkgs, ... }: {
-    home.pointerCursor = {
-      enable = true;
-      name = "macOS";
-      package = pkgs.apple-cursor;
-      size = 24;
-      gtk.enable = true;
-      x11.enable = true;
-      hyprcursor = {
-        enable = true;
-        size = 24;
-      };
+  # The macOS cursor, for GTK (gtk.nix), X11 apps and Hyprland (hypr's env.lua names it too).
+  flake.modules.nixos.cursor = { pkgs, ... }: {
+    environment.systemPackages = [
+      pkgs.apple-cursor
+      # the "default" theme X11 apps fall back to
+      (pkgs.writeTextDir "share/icons/default/index.theme" "[Icon Theme]\nInherits=macOS\n")
+    ];
+    environment.sessionVariables = {
+      XCURSOR_THEME = "macOS";
+      XCURSOR_SIZE = "24";
+      HYPRCURSOR_THEME = "macOS";
+      HYPRCURSOR_SIZE = "24";
     };
   };
 }
