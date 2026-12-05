@@ -1,19 +1,17 @@
-{ self, ... }:
 {
-  flake.modules.nixos.antigravity.home-manager.sharedModules = [ self.modules.homeManager.antigravity ];
-
-  # Google's Antigravity: the agent-first editor (a VS Code fork) and its CLI. Unfree, which core allows.
-  # In the `ai` bundle, with claude-code.
-  flake.modules.homeManager.antigravity = { lib, pkgs, ... }: {
-    # The editor. `pkgs.antigravity` is an old name for this package.
-    programs.antigravity = {
-      enable = true;
-      package = lib.mkDefault pkgs.antigravity-ide;   # omen wraps it to keep its GeForce asleep (hosts/omen/radeon.nix)
-    };
-    # The CLI writes its own settings (model, sign-in); declared ones are merged in, the rest stays.
-    programs.antigravity-cli = {
-      enable = true;
-      mutableSettings = true;
-    };
+  # Google's Antigravity: the agent-first editor (a VS Code fork) and its CLI, which writes its own settings
+  # (model, sign-in). Unfree, which core allows. In the `ai` bundle, with claude-code.
+  flake.modules.nixos.antigravity = { pkgs, ... }: {
+    environment.systemPackages = [
+      # sign-ins to GNOME Keyring, as features/vscode explains
+      (pkgs.symlinkJoin {
+        inherit (pkgs.antigravity-ide) pname version;
+        paths = [ pkgs.antigravity-ide ];
+        meta.mainProgram = "antigravity-ide";
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = "wrapProgram $out/bin/antigravity-ide --add-flags --password-store=gnome-libsecret";
+      })
+      pkgs.antigravity-cli
+    ];
   };
 }

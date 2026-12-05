@@ -16,13 +16,10 @@ in
       isNormalUser = true;
       extraGroups = [ "networkmanager" "wheel" ];
     };
-    home-manager.users.${user} = {
-      # The NixOS release you first install with, like system.stateVersion: never change it afterwards.
-      home.stateVersion = "26.05";
-      # CHANGE: your git identity. Kept here, not in the shared git feature: it's per person.
-      # programs.git.settings.user = { name = "Your Name"; email = "you@example.com"; };
-      # Cloned somewhere other than ~/nixos-dotfiles:
-      # home.sessionVariables.NIXOS_FLAKE = "/path/to/checkout";
-    };
+    # CHANGE: your git identity. Kept here, not in the shared git feature: it's per person.
+    # programs.git.config.user = { name = "Your Name"; email = "you@example.com"; };
+    # Cloned somewhere other than ~/nixos-dotfiles:
+    # environment.sessionVariables.NIXOS_FLAKE = "/path/to/checkout";
+    home-manager.users.${user}.home.stateVersion = "26.05";
   };
 }

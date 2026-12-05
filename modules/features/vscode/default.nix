@@ -1,49 +1,21 @@
-{ self, ... }:
 {
-  flake.modules.nixos.vscode.home-manager.sharedModules = [ self.modules.homeManager.vscode ];
-
-  flake.modules.homeManager.vscode = { lib, pkgs, ... }:
-    {
-    # mkhl.direnv needs direnv on PATH. features/shell enables it too; mkDefault keeps this feature self-contained.
-    programs.direnv = {
-      enable = lib.mkDefault true;
-      nix-direnv.enable = lib.mkDefault true;
-    };
-
-    # the nix extension's language server and formatter
-    home.packages = [ pkgs.nil pkgs.nixpkgs-fmt ];
-
-    # no settings.json here: whose settings they are is the user's call (users/admin/vscode.nix links them live)
-
-    programs.vscode = {
-      enable = true;
-      package = lib.mkDefault pkgs.vscode-fhs; # the FHS build: marketplace extensions with binaries crash otherwise
-      # What every machine of this flake needs: Nix, Lua (hypr's config), QML (the island), and the basics.
-      # Language extras (Python, web) belong to the user (see users/admin/vscode.nix).
-      profiles.default.extensions = (with pkgs.vscode-extensions; [
-        jnoortheen.nix-ide
-        mkhl.direnv
-        sumneko.lua
-        christian-kohler.path-intellisense
-        editorconfig.editorconfig
-        tamasfe.even-better-toml
-        redhat.vscode-yaml
-      ]) ++ pkgs.vscode-utils.extensionsFromVscodeMarketplace [
-        # Not packaged in nixpkgs
-        {
-          publisher = "theqtcompany";
-          name = "qt-core";
-          version = "1.16.0";
-          hash = "sha256-6NBWsK7ljx7Ie3xvOrjBClyvwQP1UltCna1jQHJST5U=";
-        }
-        {
-          publisher = "theqtcompany";
-          name = "qt-qml";
-          version = "1.16.0";
-          hash = "sha256-QWjUSbBtHIdxYZyRBDn64HXhvSwhgzm7DjDaed6lNds=";
-        }
-      ];
-    };
-
+  # VS Code, the FHS build (marketplace extensions with binaries crash otherwise). Settings, keybindings and
+  # extensions come from Settings Sync once you sign in, not from here (docs/adr/0001). What Nix keeps is
+  # what Sync can't carry: how it starts, and the tools extensions call.
+  flake.modules.nixos.vscode = { pkgs, ... }: {
+    environment.systemPackages = [
+      # Sign-ins (Settings Sync's own) go to GNOME Keyring, which the login unlocks (system/session):
+      # VS Code doesn't recognise Hyprland and would otherwise keep them weakly encrypted and sign you out.
+      (pkgs.symlinkJoin {
+        inherit (pkgs.vscode-fhs) pname version;
+        paths = [ pkgs.vscode-fhs ];
+        meta.mainProgram = "code";
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = "wrapProgram $out/bin/code --add-flags --password-store=gnome-libsecret";
+      })
+      pkgs.nil              # the nix extension's language server
+      pkgs.nixpkgs-fmt      # and formatter
+    ];
+    programs.direnv.enable = true;    # mkhl.direnv needs it on PATH
   };
 }

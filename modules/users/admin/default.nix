@@ -8,12 +8,10 @@
       description = "admin";
       extraGroups = [ "networkmanager" "wheel" ];
     };
-    home-manager.users.admin = {
-      home.stateVersion = "26.05";
-      programs.git.settings.user = {
-        name = "metalfingerdev";
-        email = "prajwalpal@protonmail.com";
-      };
+    programs.git.config.user = {
+      name = "metalfingerdev";
+      email = "prajwalpal@protonmail.com";
     };
+    home-manager.users.admin.home.stateVersion = "26.05";
   };
 }

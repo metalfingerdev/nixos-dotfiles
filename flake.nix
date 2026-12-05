@@ -15,13 +15,7 @@
     yazi            = { url = "github:metalfingerdev/yazi"; inputs.nixpkgs.follows = "nixpkgs"; };
     nilo-agent      = { url = "github:metalfingerdev/nilo-agent"; inputs.nixpkgs.follows = "nixpkgs"; };
     kitty           = { url = "github:metalfingerdev/kitty"; flake = false; };                            # plain files, no flake
-    
-    # apps not in nixpkgs
-    zen-browser = {
-      url = "github:0xc000022070/zen-browser-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
-    };
+    wrappers        = { url = "github:BirdeeHub/nix-wrapper-modules"; inputs.nixpkgs.follows = "nixpkgs"; }; # apps wrapped with their config
   };
 
   # every .nix file in modules/ gets loaded (docs/layout.md)

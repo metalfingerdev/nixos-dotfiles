@@ -1,9 +1,6 @@
-{ self, ... }:
 {
-  flake.modules.nixos.webdev.home-manager.sharedModules = [ self.modules.homeManager.webdev ];
-
-  flake.modules.homeManager.webdev = { pkgs, ... }: {
-    home.packages = with pkgs; [
+  flake.modules.nixos.webdev = { pkgs, ... }: {
+    environment.systemPackages = with pkgs; [
       # Runtimes and package managers
       nodejs
       pnpm
@@ -18,14 +15,12 @@
     ];
 
     # Global installs (`pnpm add -g`, `npm i -g`) go to $HOME instead of the read-only store
-    home.sessionVariables = {
-      PNPM_HOME = "$HOME/.local/share/pnpm";
-      NPM_CONFIG_PREFIX = "$HOME/.npm-global";
+    environment.sessionVariables = {
+      PNPM_HOME = "\${HOME}/.local/share/pnpm";
+      NPM_CONFIG_PREFIX = "\${HOME}/.npm-global";
     };
-
-    home.sessionPath = [
-      "$HOME/.local/share/pnpm/bin"
-      "$HOME/.npm-global/bin"
-    ];
+    environment.extraInit = ''
+      export PATH="$HOME/.local/share/pnpm/bin:$HOME/.npm-global/bin:$PATH"
+    '';
   };
 }

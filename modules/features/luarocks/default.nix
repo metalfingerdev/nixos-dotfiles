@@ -1,8 +1,5 @@
-{ self, ... }:
 {
-  flake.modules.nixos.luarocks.home-manager.sharedModules = [ self.modules.homeManager.luarocks ];
-
-  flake.modules.homeManager.luarocks = { pkgs, ... }: 
+  flake.modules.nixos.luarocks = { pkgs, ... }:
     let
       # Combines Lua 5.4 with the Luarocks management layer
       luaEnv = pkgs.lua5_4.withPackages (ps: with ps; [
@@ -10,7 +7,7 @@
       ]);
     in
     {
-      home.packages = with pkgs; [
+      environment.systemPackages = with pkgs; [
         luaEnv
         # Toolchain dependencies required to build native C rock extensions
         gcc
@@ -19,13 +16,12 @@
       ];
 
       # Bind rock-installed binaries and paths to the local environment pathing
-      home.sessionVariables = {
-        LUA_PATH = "$HOME/.luarocks/share/lua/5.4/?.lua;$HOME/.luarocks/share/lua/5.4/?/init.lua;;";
-        LUA_CPATH = "$HOME/.luarocks/lib/lua/5.4/?.so;;";
+      environment.sessionVariables = {
+        LUA_PATH = "\${HOME}/.luarocks/share/lua/5.4/?.lua;\${HOME}/.luarocks/share/lua/5.4/?/init.lua;;";
+        LUA_CPATH = "\${HOME}/.luarocks/lib/lua/5.4/?.so;;";
       };
-
-      home.sessionPath = [
-        "$HOME/.luarocks/bin"
-      ];
+      environment.extraInit = ''
+        export PATH="$HOME/.luarocks/bin:$PATH"
+      '';
     };
 }
