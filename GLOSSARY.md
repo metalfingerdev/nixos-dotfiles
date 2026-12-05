@@ -32,6 +32,14 @@ _Avoid_: flake path, repo dir
 A **Feature**'s appearance (logo, prompt theme), shipped with it as the default rather than set per **Person**.
 _Avoid_: rice, theme (alone)
 
+**Palette**:
+A set of named colour roles (surface, primary, text, bad...) and whether it is dark; the presets have names, the island also makes them from an accent or the wallpaper.
+_Avoid_: colour scheme, theme (alone)
+
+**Theme target**:
+A **Feature**'s share of the theme: how a **Palette** becomes the colour file its app reads, where the app reads it, and how a running app takes a new one.
+_Avoid_: template, theme hook
+
 **State**:
 What an app writes for itself at run time (the island's settings, calendars); never part of a **Feature**'s config.
 _Avoid_: config, dotfiles

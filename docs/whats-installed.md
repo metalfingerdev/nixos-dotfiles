@@ -90,13 +90,20 @@ How the desktop pieces work together: [The desktop](desktop.md).
 
 ### theme
 
-`modules/system/theme/`: the marin look.
+`modules/system/theme/`: the marin look, and the theme every app's colours follow
+([ADR 0002](adr/0002-theming.md)).
 
 | Module | File | What it sets |
 |--------|------|--------------|
+| `theming` | `theming.nix` | The theme engine: `theme.palette` (default `teal`, from the quickshell repo's `palettes.json`), the targets features declare, their colours rendered with the default at build time, and the `theme` command: `theme set nord`, `theme set -` (a palette on stdin), `theme reset`, `theme get`, `theme list`. The island hands it every palette it picks, from a preset, its accent or the wallpaper |
 | `cursor` | `cursor.nix` | The macOS cursor, 24 px, for GTK, X11 apps and Hyprland (hyprcursor) |
-| `gtk` | `gtk.nix` | GTK settings and the Adwaita icon theme |
+| `gtk` | `gtk.nix` | GTK 3 through adw-gtk3 and GTK 4/libadwaita in the theme's colours (`gtk.css` targets, dark/light live), the Adwaita icon theme |
+| `qt` | `qt.nix` | Qt through qt6ct and the Kvantum theme "Island" in the theme's colours |
 | `fonts` | `fonts.nix` | JetBrains Mono, Inter and Material Symbols, with fontconfig |
+
+Themed apps: kitty (its 16 colours carry fastfetch, bat, zsh, btop's TTY theme and the prompt), Hyprland's
+borders, Neovim (tokyonight recoloured), GTK, Qt, VS Code (the "Island" theme: pick it once), the island
+and the login screen. kitty, Hyprland, Neovim, VS Code and the island change at once; GTK and Qt apps at their next start.
 
 ## terminal
 
