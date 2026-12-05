@@ -37,6 +37,8 @@
           targets=${targetsJson}
           palettes=${palettes}
           where() { case $1 in \~/*) echo "$HOME/''${1#\~/}" ;; *) echo "$1" ;; esac; }
+          # tell a running island to take this preset (it then hands its palette back); fails without one
+          island() { [ -n "''${THEME_NO_ISLAND:-}" ] && return 1; out=$(quickshell ipc call island palette "$1" 2> /dev/null) && [ -z "$out" ]; }
           reload() {
             jq -r '.[].reload | select(. != "")' "$targets" | while read -r cmd; do sh -c "$cmd" > /dev/null 2>&1 || true; done
           }
@@ -60,7 +62,10 @@
               tmp=$(mktemp)
               trap 'rm -f "$tmp"' EXIT
               if [ "$2" = - ]; then cat > "$tmp"
-              else jq -e --arg p "$2" '.[$p]' "$palettes" > "$tmp" || { echo "theme: no palette $2 (theme list)" >&2; exit 1; }
+              else
+                jq -e --arg p "$2" '.[$p]' "$palettes" > "$tmp" || { echo "theme: no palette $2 (theme list)" >&2; exit 1; }
+                # the island decides while it runs: it takes the preset and hands its palette back (apply)
+                island "$2" && exit 0
               fi
               apply "$tmp" ;;
             apply)
@@ -74,6 +79,7 @@
                 apply "$2"
               fi ;;
             reset)   # back to the build's default: the live files go, the seeded links come back
+              island ${cfg.palette} || true
               jq -r '.[].path' "$targets" | while read -r p; do rm -f "$(where "$p")"; done
               rm -f "$state/palette.json"
               systemd-tmpfiles --user --create > /dev/null 2>&1 || true

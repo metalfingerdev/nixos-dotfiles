@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 {
   # Optional: the island's own login screen (config/quickshell/greeter, a Quickshell program run by greetd
   # inside cage as the greeter user) in place of ly. A host takes it by adding
@@ -41,6 +41,7 @@
         export GREETER_USERS='${builtins.toJSON users}'
         export GREETER_SESSIONS=${sessions}
         export GREETER_SESSION='${builtins.toJSON sessionCommand}'
+        export GREETER_PALETTE=${config.theme.default}/share/theme/greeter.json
         run=''${XDG_RUNTIME_DIR:?}
         export GREETER_READY="$run/greeter-ready"
         falls="$run/greeter-falls"
@@ -87,9 +88,12 @@
         exec ${pkgs.dbus}/bin/dbus-run-session ${pkgs.coreutils}/bin/env WLR_RENDERER_ALLOW_SOFTWARE=1 ${lib.getExe pkgs.cage} -s -d -m extend -- ${start}
       '';
     in {
+      imports = [ self.modules.nixos.theming ];
       options.greeter.softwareGL = lib.mkEnableOption "software GL for the greeter's Quickshell (for VMs whose GPU can't import its DMA-BUFs)";
 
       config = {
+        # the login screen's accent and red follow the theme (theme.jq); the greeter user reads this folder
+        theme.targets.greeter = { filter = ./theme.jq; file = "greeter.json"; path = "/var/lib/greeter/palette.json"; };
         services.displayManager.ly.enable = false;
         services.greetd = {
           enable = true;
