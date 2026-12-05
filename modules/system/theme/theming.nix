@@ -111,6 +111,12 @@
             };
           }));
         };
+        colours = lib.mkOption {
+          type = lib.types.attrs;
+          readOnly = true;
+          default = presets.${cfg.palette};
+          description = "The default palette's roles, for settings fixed at build time (dark or light).";
+        };
         default = lib.mkOption {
           type = lib.types.package;
           readOnly = true;

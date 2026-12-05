@@ -18,3 +18,19 @@ def ansi:
       ($p.primary | mix($p.bad; 0.5)), ($p.primary | mix($p.good; 0.5)),
       (if $p.dark then $p.dim else $p.highest end) ]
   | . + (map(mix(if $p.dark then $p.text else $p.surface end; 0.25)) | .[0] = $p.outline | .[7] = (if $p.dark then $p.text else $p.surface end));
+# libadwaita's named colours from a palette, [name, colour] pairs (gtk3.jq through adw-gtk3, gtk4.jq)
+def adw:
+  . as $p
+  | [ ["window_bg_color", $p.surface], ["window_fg_color", $p.text],
+      ["view_bg_color", $p.container], ["view_fg_color", $p.text],
+      ["headerbar_bg_color", $p.container], ["headerbar_fg_color", $p.text],
+      ["headerbar_border_color", $p.outline], ["headerbar_backdrop_color", $p.surface],
+      ["sidebar_bg_color", $p.container], ["sidebar_fg_color", $p.text],
+      ["card_bg_color", $p.high], ["card_fg_color", $p.text],
+      ["popover_bg_color", $p.high], ["popover_fg_color", $p.text],
+      ["dialog_bg_color", $p.container], ["dialog_fg_color", $p.text],
+      ["accent_bg_color", $p.primary], ["accent_fg_color", $p.onPrimary], ["accent_color", $p.primary],
+      ["destructive_bg_color", $p.bad], ["destructive_fg_color", $p.surface], ["destructive_color", $p.bad],
+      ["success_bg_color", $p.good], ["success_fg_color", $p.surface], ["success_color", $p.good],
+      ["warning_bg_color", $p.warn], ["warning_fg_color", $p.surface], ["warning_color", $p.warn],
+      ["error_bg_color", $p.bad], ["error_fg_color", $p.surface], ["error_color", $p.bad] ];
