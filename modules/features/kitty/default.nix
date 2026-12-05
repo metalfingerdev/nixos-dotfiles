@@ -1,12 +1,24 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 {
   # kitty, the terminal that hypr's binds and the island open, wrapped with the kitty repo's config (a
-  # flake input): it runs with --config, so nothing is read from ~/.config/kitty.
-  flake.modules.nixos.kitty = { pkgs, ... }: {
+  # flake input): it runs with --config, so nothing is read from ~/.config/kitty. Its colours come from the
+  # theme (theme.jq): the build's default, then the live pick if there is one (a missing include is only a
+  # note on stderr), reloaded in every open window by SIGUSR1.
+  flake.modules.nixos.kitty = { config, pkgs, ... }: {
+    imports = [ self.modules.nixos.theming ];
+    theme.targets.kitty = {
+      filter = ./theme.jq;
+      file = "kitty.conf";
+      reload = "pkill -USR1 -x '\\.kitty-wrapped|kitty'";
+    };
     environment.systemPackages = [
       (inputs.wrappers.wrappers.kitty.wrap {
         inherit pkgs;
-        extraConfig = "include ${inputs.kitty}/kitty.conf";
+        extraConfig = ''
+          include ${inputs.kitty}/kitty.conf
+          include ${config.theme.default}/share/theme/kitty.conf
+          include ${config.theme.targets.kitty.path}
+        '';
       })
     ];
   };
