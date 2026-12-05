@@ -56,7 +56,14 @@
     {
       # awww and quickshell are user services of the graphical session (Super+R restarts them). The rest are
       # the programs the hypr config starts (its binds), so a machine with the config can't be missing one.
-      imports = with self.modules.nixos; [ awww quickshell kitty yazi firefox fastfetch utils ];
+      imports = with self.modules.nixos; [ awww quickshell kitty yazi firefox fastfetch utils theming ];
+      # the borders follow the theme (theme.jq); the hypr repo loads the file after modules/
+      theme.targets.hyprland = {
+        filter = ./theme.jq;
+        file = "hyprland.lua";
+        seed = true;
+        reload = "hyprctl reload";
+      };
       programs.hyprland = {
         enable = true;
         xwayland.enable = true;

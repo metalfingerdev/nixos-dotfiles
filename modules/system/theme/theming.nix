@@ -24,8 +24,8 @@
         ${lib.concatMapStrings (t: ''
           jq -r -L ${lib'} -f ${t.filter} ${defaultPalette} > $out/share/theme/${t.file}
           for p in $(jq -r 'keys[]' ${palettes}); do
-            out=$(jq -c --arg p "$p" '.[$p]' ${palettes} | jq -r -L ${lib'} -f ${t.filter})
-            [ -n "$out" ] || { echo "theme: ${t.name} renders nothing for $p" >&2; exit 1; }
+            got=$(jq -c --arg p "$p" '.[$p]' ${palettes} | jq -r -L ${lib'} -f ${t.filter})
+            [ -n "$got" ] || { echo "theme: ${t.name} renders nothing for $p" >&2; exit 1; }
           done
         '') targets}
       '';
