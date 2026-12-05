@@ -38,7 +38,7 @@ to: `nix flake metadata ~/nixos-dotfiles`.
 | Input | What updating it changes |
 |-------|--------------------------|
 | `nixpkgs` | Every package, the kernel, Hyprland (nixos-unstable) |
-| `home-manager` | How your dotfiles and user programs are set up |
+| `wrappers` | How kitty, fastfetch and oh-my-posh are wrapped with their config |
 | `lanzaboote` | Secure Boot signing |
 | `flake-parts`, `import-tree` | How the repo is assembled; nothing on the system by themselves |
 | `hypr`, `kitty`, `nvim`, `quickshell`, `yazi` | Your [dotfile repos](dotfiles.md) on GitHub |
@@ -80,7 +80,7 @@ generation in the boot menu, `git restore flake.lock`, and `boot` again.
      github.com/dox187/hypr-window-rotate/tags (without the `v`) and `hash = lib.fakeHash;`, `build`,
      and paste the hash the error prints.
    - `sudo sbctl verify`: the NixOS files signed ([which ones](secure-boot.md#checking-it)).
-2. `home-manager`: `rebuild` is enough.
+2. `wrappers`: `rebuild` is enough.
 3. `lanzaboote`: `boot`, then `sudo sbctl verify` before rebooting.
 4. `flake-parts`, then `import-tree`: just `build`. If `diff-closures` prints nothing, nothing
    changed: commit the lock and move on.

@@ -37,12 +37,12 @@ ones stay until you delete them.
 - `sudo nixos-rebuild switch --rollback` goes back one generation without rebooting.
 - This makes experimenting cheap: try it, and if it's wrong, roll back.
 
-Home Manager has its own generations for your dotfiles, but here it runs as part of the system, so
-rolling back the system rolls back your dotfiles too.
+Apps carry their config in their own packages here (no Home Manager), so rolling back the system
+rolls back their config too.
 
 ## Flakes and the lock file
 
-This repo is a flake: `flake.nix` lists its inputs (nixpkgs, Home Manager, lanzaboote and my
+This repo is a flake: `flake.nix` lists its inputs (nixpkgs, lanzaboote, nix-wrapper-modules and my
 dotfile repos) and `flake.lock` pins each one to an exact commit.
 
 - Every build uses exactly the locked versions, so the system only changes when you change the repo.
@@ -50,16 +50,6 @@ dotfile repos) and `flake.lock` pins each one to an exact commit.
 - `flake.lock` is committed, so any commit of this repo rebuilds the same system it built then.
 - A flake only sees files git knows about. `git add` a new file before rebuilding, or Nix acts
   as if it doesn't exist.
-
-## Home Manager
-
-[Home Manager](https://github.com/nix-community/home-manager) does for your home folder what NixOS does
-for the system: user packages, dotfiles in `~/.config`, user services. It's loaded as a NixOS module
-here, so one `nixos-rebuild` applies both.
-
-- Files it manages are symlinks into the store and read-only. Edit the source (in this repo, or in
-  one of the [dotfile repos](dotfiles.md)), then rebuild.
-- If a real file is already where it wants to link, it renames that file to `<name>.backup` first.
 
 ## Unfree software
 
@@ -107,7 +97,6 @@ generation, then `git restore` or `git revert` the repo, and the two match again
 ## Finding options
 
 - NixOS options and packages: <https://search.nixos.org>
-- Home Manager options: <https://home-manager-options.extranix.com>
 - Hyprland: <https://wiki.hypr.land>
 - The NixOS manual: <https://nixos.org/manual/nixos/unstable/>
 

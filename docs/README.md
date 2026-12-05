@@ -2,7 +2,7 @@
 
 If you're new to NixOS, read the first two pages in order. The rest are for when you need them.
 
-- [NixOS basics](nixos-basics.md): declarative config, generations and rollback, flakes, Home Manager
+- [NixOS basics](nixos-basics.md): declarative config, generations and rollback, flakes
 - [Everyday use](everyday.md): rebuild, roll back, update, clean up, try packages, reinstall omen
 - [Repo layout](layout.md): how files become modules and how a host picks them
 - [What's installed](whats-installed.md): every module and bundle, and what it sets

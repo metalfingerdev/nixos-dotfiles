@@ -3,7 +3,7 @@
 [Docs](README.md)
 
 This flake follows the dendritic pattern. Every file is a small
-[flake-parts](https://flake.parts) module that publishes named NixOS (and Home Manager) modules. Small
+[flake-parts](https://flake.parts) module that publishes named NixOS modules. Small
 modules are grouped into bigger ones, and the host imports a handful of names. Files never import each
 other by path.
 
@@ -23,21 +23,18 @@ Each file publishes modules under a name:
 
 ```nix
 # modules/features/vlc/default.nix
-{ self, ... }:
 {
-  flake.modules.nixos.vlc.home-manager.sharedModules = [ self.modules.homeManager.vlc ];
-
-  flake.modules.homeManager.vlc = { pkgs, ... }: {
-    home.packages = [ pkgs.vlc ];
+  flake.modules.nixos.vlc = { pkgs, lib, ... }: {
+    environment.systemPackages = [ pkgs.vlc ];
+    xdg.mime.defaultApplications = lib.genAttrs [ "video/mp4" ... ] (_: "vlc.desktop");
   };
 }
 ```
 
-- `flake.modules.nixos.<name>` is a NixOS module.
-- `flake.modules.homeManager.<name>` is a Home Manager module.
-- The first line makes the NixOS module bring its Home Manager part along, so importing `vlc` on the
-  system side is all it takes. Every feature with a Home Manager part does this, so a feature is always
-  one name.
+`flake.modules.nixos.<name>` is a NixOS module, and a feature is always one of them, one name. There is no
+Home Manager ([ADR 0001](adr/0001-no-home-manager.md)): an app with config is installed as a wrapped package
+that carries it (`kitty`, `fastfetch`, `neovim`, `quickshell`), so it can't run without it, and nothing of
+ours is linked into `~/.config`. The words used here are in [GLOSSARY.md](../GLOSSARY.md).
 
 ## From host to feature
 
@@ -68,11 +65,12 @@ flake.nixosConfigurations.omen = inputs.nixpkgs.lib.nixosSystem {
 
 Each of those imports more names, down to single features:
 
-- `desktop`: `core` (`bootloader`, `nix`, `home-manager`, `nix-ld`, `etc-nixos`), `session`, `hyprland`
-  (which brings `awww` and `quickshell`), `audio`, `network`, `bluetooth`, `power`, `usb`, `theme`
+- `desktop`: `core` (`bootloader`, `nix`, `nix-ld`, `etc-nixos`), `session`, `hyprland`
+  (which brings `awww`, `quickshell` and what its binds start: `kitty`, `yazi`, `firefox`, `fastfetch`,
+  `utils`), `audio`, `network`, `bluetooth`, `power`, `usb`, `theme`
 - `terminal`: `kitty`, `shell`, `yazi`, `fastfetch`, `utils`
 - `development`: `git`, `lazygit`, `neovim`, `vscode`, `python3`, `webdev`
-- `apps`: `firefox`, `zen`, `vlc`, `qimgv`, `zathura`
+- `apps`: `firefox`, `vlc`, `qimgv`, `zathura`
 - `media`: `stremio`, `bittorrent`
 - `editing`: `audacity`, `kdenlive`, `handbrake`, `gimp`, `libreoffice`, `calibre`
 - `agent`: `ollama`, `searxng`, `crush`, `nilo-agent`
@@ -106,8 +104,8 @@ A group is just a module that imports others:
 | `modules/users/<name>/` | one person each: the account and git identity (`admin`, and the template `changeme`) |
 | `modules/system/core/` | what every machine needs, split into `bootloader.nix`, `nix.nix`, `etc-nixos.nix`, with `default.nix` grouping them as `core` |
 | `modules/system/desktop/` | `desktop`: core plus everything for the graphical session |
-| `modules/system/<name>/` | one system service each: audio, network, bluetooth, power, usb, sshd, secure-boot, session, nix-ld, home-manager, auto-upgrade, zram |
-| `modules/system/theme/` | the marin look, split into cursor, gtk and fonts |
+| `modules/system/<name>/` | one system service each: audio, network, bluetooth, power, usb, sshd, secure-boot, session, nix-ld, auto-upgrade, zram |
+| `modules/system/theme/` | the marin look, system-wide: cursor, gtk, qt and fonts |
 | `modules/bundles/<name>/` | bundles of features: terminal, development, apps, media, editing, gaming, agent, ai |
 | `modules/features/<name>/` | one app or tool each, with any small files it needs beside it (e.g. the Hyprland plugin patch) |
 | `modules/drivers/<name>/` | GPU drivers, one per card: radeon-vega-cezanne, geforce-gtx-1650-mobile, amd2nvidia-gpu-offload |
@@ -120,38 +118,25 @@ merge into its module (see `modules/hosts/omen/`).
 
 ## Adding a feature
 
-1. Create `modules/features/<name>/default.nix`. For a user-level app (most of them):
+1. Create `modules/features/<name>/default.nix`, one NixOS module:
 
    ```nix
-   { self, ... }:
    {
-     flake.modules.nixos.obsidian.home-manager.sharedModules = [ self.modules.homeManager.obsidian ];
-
-     flake.modules.homeManager.obsidian = { pkgs, ... }: {
-       home.packages = [ pkgs.obsidian ];
+     flake.modules.nixos.obsidian = { pkgs, ... }: {
+       environment.systemPackages = [ pkgs.obsidian ];
      };
    }
    ```
 
-   For something system-wide (a service, a `programs.<x>.enable`), just the NixOS part:
-
-   ```nix
-   { ... }:
-   {
-     flake.modules.nixos.docker = {
-       virtualisation.docker.enable = true;
-       users.groups.docker.members = [ "admin" ]; # or extraGroups in your user module
-     };
-   }
-   ```
+   An app with config is installed wrapped with it: a `wrappers` input (nix-wrapper-modules) wrapper, as
+   `kitty` and `fastfetch` do, or a config repo's `mkPackage`. A session service is a NixOS
+   `systemd.user.services` entry (`awww`). A file an app only reads from the home folder is a
+   `systemd.user.tmpfiles.rules` link, and only then (the three there are, in ADR 0001).
 
 2. `git add` the new folder. A flake can't see untracked files.
 3. Add the name to a bundle in `modules/bundles/` (or to `system/desktop` if it's part of the desktop),
    or straight to the host's list.
 4. `rebuild`.
-
-A feature with both parts (like `kitty` or `bittorrent`) puts the `sharedModules` line inside its NixOS
-module instead, since one file can only define `flake.modules.nixos.<name>` once.
 
 ## Adding a bundle
 
@@ -175,14 +160,16 @@ Take its name out of whichever list includes it and rebuild. Keep the file if yo
 
 ## Dotfiles in a feature
 
-Features that deploy a config folder read it from a flake input, not from a path in this repo:
+Features that carry a config folder read it from a flake input, not from a path in this repo, and hand it
+to the app's wrapper:
 
 ```nix
-{ inputs, self, ... }:
+{ inputs, ... }:
 {
-  ...
-  flake.modules.homeManager.kitty = {
-    home.file.".config/kitty".source = inputs.kitty;
+  flake.modules.nixos.kitty = { pkgs, ... }: {
+    environment.systemPackages = [
+      (inputs.wrappers.wrappers.kitty.wrap { inherit pkgs; extraConfig = "include ${inputs.kitty}/kitty.conf"; })
+    ];
   };
 }
 ```
@@ -191,31 +178,24 @@ See [Dotfiles](dotfiles.md) for how those inputs work.
 
 ## Adding a user
 
-A person is a module in `modules/users/<name>/`: the account, Home Manager's `stateVersion` and their git
-identity. Copy `modules/users/changeme`, set `user` in it, `git add` it, and list the name in each host
+A person is a module in `modules/users/<name>/`: the account, their git identity and ssh. Copy `modules/users/changeme`, set `user` in it, `git add` it, and list the name in each host
 they use. The module is named after the account, so `admin`'s is `admin`.
-
-Every feature's Home Manager part goes to every Home Manager user (`sharedModules`). For a second
-user who should get different apps, that user's module would import those Home Manager modules
-directly instead.
 
 ## Per-person and per-machine values
 
-There is no custom option layer: a host sets them with NixOS's and Home Manager's own options.
+There is no custom option layer: a host or person sets them with NixOS's own options.
 
-- The account and git identity: `users.users.<name>` and `home-manager.users.<name>`
-  (`home.stateVersion`, `programs.git.settings.user`). Mine are the `admin` module (`modules/users/admin`),
-  imported by omen and home; `modules/users/changeme` is the template a new person copies. No shared
-  module needs the user's name:
-  features reach every user through `home-manager.sharedModules`.
-- Where this repo is checked out: `home.sessionVariables.NIXOS_FLAKE`, defaulting to
-  `~/nixos-dotfiles` (`system/home-manager`). Nix only sees a store copy of the flake, so this is the one
-  value that has to be stated. The rebuild aliases, the agents' rules and the quickshell unit read the
-  option at build time.
-- Machine-only settings go in the host: for everyone on it through `home-manager.sharedModules`
-  (for instance packages only one machine needs), or for one person through `home-manager.users.<name>`. A host can split
-  these into files beside it, because they all merge into its one module: `omen/vscode.nix` links omen's
-  VS Code settings and adds its extensions. `time.timeZone` is set per host. Screens and keyboards are the
+- The account, git identity and ssh: `users.users.<name>`, `programs.git.config.user` (`/etc/gitconfig`)
+  and `programs.ssh.extraConfig`. Mine are the `admin` module (`modules/users/admin`), imported by omen
+  and home; `modules/users/changeme` is the template a new person copies. No shared module needs the
+  user's name. A feature's look (fastfetch's logo, the prompt theme) is the feature's, not the person's.
+- Where this repo is checked out: `environment.sessionVariables.NIXOS_FLAKE`, defaulting to
+  `~/nixos-dotfiles` (`system/core`). Nix only sees a store copy of the flake, so this is the one
+  value that has to be stated. The rebuild aliases, the agents and the quickshell unit read it at build
+  time (`self.lib.flakePath`).
+- Machine-only settings go in the host. A host can split these into files beside it, because they all
+  merge into its one module: `omen/radeon.nix` wraps VS Code and Antigravity to stay on the Radeon (an
+  overlay, so the features wrap omen's versions). `time.timeZone` is set per host. Screens and keyboards are the
   hypr repo's: `hosts/<hostname>/`.
 - Pictures: the island ships its defaults (the quickshell repo's `assets/`); people change them in its
   Settings, which fall back to the defaults.

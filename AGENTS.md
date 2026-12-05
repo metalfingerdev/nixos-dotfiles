@@ -7,24 +7,27 @@ through lanzaboote, dual-boot with Windows). User: `admin` (`modules/users/admin
 
 - `flake.nix` hands `modules/` to import-tree: **every `.nix` file under `modules/` is loaded**, except
   paths with a part starting with `_`. Never import files by path.
-- A file publishes named modules: `flake.modules.nixos.<name>` and `flake.modules.homeManager.<name>`.
+- A file publishes named NixOS modules: `flake.modules.nixos.<name>`. There is no Home Manager
+  (`docs/adr/0001-no-home-manager.md`); the vocabulary is in `GLOSSARY.md`.
 - `modules/features/<n>/` apps and tools, `modules/bundles/<n>/` groups of features, `modules/system/<n>/`
   services, `modules/drivers/<n>/` GPU drivers (one per card), `modules/hosts/<host>/` picks names for one machine.
-- A feature with a Home Manager part brings it along with
-  `flake.modules.nixos.<n>.home-manager.sharedModules = [ self.modules.homeManager.<n> ];`
-  (copy `modules/features/vlc/default.nix`).
-- `modules/users/<name>/` is one person (account, git identity); `users/changeme` and `hosts/example` are
+- A feature is one NixOS module (copy `modules/features/vlc/default.nix`). An app with config is installed
+  wrapped with it (the `wrappers` input, nix-wrapper-modules, or a config repo's `mkPackage`); session
+  services are NixOS `systemd.user.services`. Nothing of ours goes in `~/.config`, except the
+  `systemd.user.tmpfiles` links ADR 0001 lists.
+- `modules/users/<name>/` is one person (account, git identity, ssh); `users/changeme` and `hosts/example` are
   the templates for a new person and machine (no `agent` or `ai` bundle, no secure-boot). CI builds `example`.
-- Per-person values (account, git identity) live in the user's module, per-machine ones (time zone,
-  monitors, omen's VS Code link) in the host, both as plain NixOS and Home Manager options. Never in shared
-  modules.
-  The checkout path is `home.sessionVariables.NIXOS_FLAKE`. Never hardcode `/home/<user>`.
+- Per-person values (account, git identity, ssh) live in the user's module, per-machine ones (time zone,
+  omen's Radeon wrapping) in the host, as plain NixOS options. Never in shared modules. A feature's look
+  (fastfetch logo, prompt theme) belongs to the feature.
+  The checkout path is `environment.sessionVariables.NIXOS_FLAKE` (`self.lib.flakePath config`). Never
+  hardcode `/home/<user>`.
 - A new feature goes in a bundle's `imports`, and a bundle in the host's `modules` list.
 - Shared modules (`system/`, `features/`, `bundles/`, `drivers/`) hold nothing one-off: a value true of one
   machine or person (a GPU build, a model sized to its VRAM, a swapfile, a URL, a wallpaper) goes in that
   host's files in `modules/hosts/<host>/`, which merge into its module.
-- Dotfiles in `config/` are separate repos (hypr, kitty, nvim, quickshell, yazi), pulled in as flake
-  inputs. Do not edit them from here.
+- Dotfiles in `config/` are separate repos (hypr, kitty, nvim, quickshell, yazi, nilo-agent), pulled in as
+  flake inputs and carried in their apps' wrappers (hypr: `/etc/xdg/hypr`). Do not edit them from here.
 
 ## How to check your work
 
@@ -55,5 +58,5 @@ Ollama (127.0.0.1:11434), SearXNG (:8888), Crush. Everything is bound to localho
 - Global installs are read-only (the Nix store). Never `apt`, `pip install` or `sudo`. Need a tool once:
   `nix shell nixpkgs#tool -c tool ...`. Python projects: `uv`.
 - Build, never switch: `nixos-rebuild build --flake .#omen` (Crush asks before running it: its block list
-  works on the command name). Each agent's deny list is in its own feature (`crush`, `claude-code`).
+  works on the command name). Crush's block list is in `features/crush`.
 - Project skills live in `.claude/skills/` (`add-nix-feature`, `prompt-budget`, `thermo-nuclear-code-quality-review`, and from mattpocock/skills, MIT: `improve-codebase-architecture`, `codebase-design`, `domain-modeling`, `grilling`).

@@ -1,7 +1,8 @@
 # nixos-dotfiles
 
 My NixOS config for a laptop that dual-boots Windows 11: a Hyprland desktop with a Quickshell bar (the
-island), Secure Boot through lanzaboote, and Home Manager for my user.
+island), Secure Boot through lanzaboote, and every app installed with its own config (no Home Manager:
+[ADR 0001](docs/adr/0001-no-home-manager.md)).
 
 To use it on your own machine, copy one user module and one host folder ([a new machine](docs/new-machine.md),
 [dual-booting](docs/dual-boot.md)).

@@ -17,11 +17,10 @@ access level is set in the island's conversation.
 
 ## Deny lists
 
-Each agent has its own, in its feature: `nixos-rebuild switch|boot|test`, garbage collection,
-`sudo`/`doas`/`pkexec` and (Claude Code) `rm -rf` on `/`, `~` and the repo. Crush's is `blocked_commands` in
-`features/crush` (by command name, so it asks before a build too). Claude Code's is `permissions.deny` in
-`features/claude-code`, merged into `~/.claude/settings.json` on switch (`mutableSettings`). Prefix
-patterns, not a sandbox: the real stops are the sudo password and you running the switch.
+Crush's is `blocked_commands` in `features/crush` (`/etc/crush/crush.json`): `nixos-rebuild`, garbage
+collection and `sudo`/`doas`/`pkexec`, by command name, so it asks before a build too. Claude Code has none
+from here: it keeps its own `~/.claude`. Either way the real stops are the sudo password and you running
+the switch.
 
 ## Other things agents use
 

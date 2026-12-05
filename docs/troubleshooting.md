@@ -23,17 +23,9 @@ doesn't know the name. Harmless.
 
 ## My dotfile change didn't show up
 
-`~/.config/<name>` comes from the commit pinned in `flake.lock`, not from `config/<name>`. Commit, push,
+An app's config comes from the commit pinned in `flake.lock`, not from `config/<name>`. Commit, push,
 `nix flake update <name>`, rebuild, or rebuild once with `--override-input` to use the working copy. See
 [Dotfiles](dotfiles.md#editing-a-config). For Hyprland or the island, press Super + R afterwards.
-
-## Home Manager: "Existing file … is in the way" or "would be clobbered"
-
-A real file sits where Home Manager wants to put a link. It normally renames the file to
-`<name>.backup` and carries on, but if `<name>.backup` already exists it stops instead. Look at both,
-keep what you need, delete the `.backup`, and rebuild.
-
-To see what went wrong: `journalctl -b -u home-manager-admin`.
 
 ## The system won't boot, or the desktop is broken after a change
 

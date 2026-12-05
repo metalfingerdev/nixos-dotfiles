@@ -9,7 +9,7 @@ login also unlocks GNOME Keyring, where apps keep saved passwords.
 
 ## What starts with the session
 
-Hyprland's config lives in the [hypr repo](dotfiles.md), deployed to `~/.config/hypr`.
+Hyprland's config lives in the [hypr repo](dotfiles.md), deployed to `/etc/xdg/hypr`.
 These start with the graphical session, as systemd user services:
 
 - `awww-daemon`, the wallpaper daemon

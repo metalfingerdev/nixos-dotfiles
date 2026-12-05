@@ -21,8 +21,7 @@ workarounds), `zram` (no swapfile), and none of omen's own parts.
 
 `modules/hosts/omen/omen.nix`, with its own `_hardware.nix` beside it: hostname `omen`, `stateVersion`
 26.05, time zone `Asia/Kolkata`, and `hp_bioscfg` blacklisted to silence an HP BIOS warning. Files beside
-it are only for this machine: `vscode.nix` links VS Code's settings live to `config/vscode` and adds the
-Python, web and Claude Code extensions, `radeon.nix` keeps Electron apps on the Radeon so the GeForce can
+it are only for this machine: `radeon.nix` keeps Electron apps on the Radeon so the GeForce can
 power down, `ollama.nix` picks its CUDA build of Ollama (from the NixOS CUDA cache) and its model, `sleep.nix` turns hibernation off. Its list also adds `admin` and the `agent`,
 `ai`, `media` and `editing` bundles.
 
@@ -35,7 +34,7 @@ app on it with `nvidia-offload <app>`.
 
 | Module | What it sets |
 |--------|--------------|
-| `admin` | My account (groups `wheel`, `networkmanager`), Home Manager `stateVersion`, git name and email, GitHub over SSH (`users/admin/ssh.nix`), and my VS Code extras, prompt theme, fastfetch logo and Firefox start page (`users/admin/`) |
+| `admin` | My account (groups `wheel`, `networkmanager`), git name and email, GitHub over SSH (`users/admin/ssh.nix`), and my Firefox start page (`users/admin/`) |
 | `changeme` | The template, for whoever copies it; a build warns while it is still `changeme` |
 
 ## secure-boot
@@ -69,7 +68,6 @@ another card.
 |--------|------|--------------|
 | `bootloader` | `core/bootloader.nix` | systemd-boot with the 10 newest generations in its menu, unless the host adds [`secure-boot`](#secure-boot) |
 | `nix` | `core/nix.nix` | Allows unfree packages, turns on flakes and the `nix` command |
-| `home-manager` | `system/home-manager/` | Loads Home Manager into NixOS, sharing the system's package set and backing up clashing files as `.backup`. Sets `NIXOS_FLAKE` (where the repo is checked out, default `~/nixos-dotfiles`), which the aliases, agents and island read |
 | `etc-nixos` | `core/etc-nixos.nix` | `/etc/nixos` as a read-only copy of the flake the running system was built from |
 | `nix-ld` | `system/nix-ld/` | Lets downloaded Linux binaries run, with `libstdc++`, OpenSSL, curl and ICU available to them |
 
@@ -79,7 +77,7 @@ another card.
 |--------|--------|--------------|
 | `session` | `system/session/` | The ly login screen, GNOME Keyring (unlocked at login), polkit, touchpad support (libinput), printing (CUPS) |
 | `greeter` | `features/greeter/` | The island's own login screen in place of ly. Remove it from the host's list to go back |
-| `hyprland` | `features/hyprland/` | Hyprland with XWayland, started through UWSM, bringing in `awww` and `quickshell`; deploys `~/.config/hypr` from the [hypr repo](dotfiles.md); builds the `hypr-window-rotate` plugin (with a patch so rotated picture-in-picture video isn't cut off) and the `hyprglass` liquid glass plugin (the flake input is pinned to a release tag), each left out with a warning when nixpkgs' Hyprland isn't the one it was written for |
+| `hyprland` | `features/hyprland/` | Hyprland with XWayland, started through UWSM, bringing in `awww`, `quickshell` and the programs its binds start; links the [hypr repo](dotfiles.md) to `/etc/xdg/hypr` (plugins named by `HYPR_PLUGIN_DIR`); builds the `hypr-window-rotate` plugin (with a patch so rotated picture-in-picture video isn't cut off) and the `hyprglass` liquid glass plugin (the flake input is pinned to a release tag), each left out with a warning when nixpkgs' Hyprland isn't the one it was written for |
 | `awww` | `features/awww/` | The `awww` wallpaper daemon, as a systemd user service |
 | `quickshell` | `features/quickshell/` | (the programs it calls are listed in the quickshell repo's own `flake.nix`) Quickshell as a systemd user service that restarts on a crash, the island config from the [quickshell repo](dotfiles.md), `hyprsunset` (night light), `wf-recorder` (screen recording), the clipboard history, the colour picker and `calendar` |
 | `audio` | `system/audio/` | PipeWire with PulseAudio and ALSA compatibility (incl. 32-bit) and WirePlumber, rtkit; `pavucontrol` and `pulsemixer` |
@@ -106,10 +104,10 @@ How the desktop pieces work together: [The desktop](desktop.md).
 
 | Module | What it sets |
 |--------|--------------|
-| `kitty` | The kitty terminal, with `~/.config/kitty` from the kitty repo |
-| `shell` | Bash with aliases: `rebuild`, `boot`, `build`, `try`, `clean` (see [Everyday use](everyday.md)), and `btw`, a canary that only exists if the Home Manager config applied. They leave out `#omen`, so they build whichever host they run on. Also direnv with nix-direnv, fzf (Ctrl-R), zoxide (`z`), bat, ripgrep, fd, tree, sqlite, uv and shellcheck; history ignores duplicates and lines starting with a space |
+| `kitty` | The kitty terminal, wrapped with the kitty repo's config |
+| `shell` | zsh (everyone's shell) with aliases: `rebuild`, `boot`, `build`, `try`, `clean` (see [Everyday use](everyday.md)), `v`, `lg`, `nsh`, `cat` as bat, `ls` as lsd, and `btw`, a canary that only exists if this shell config applied; autosuggestions, highlighting, carapace completions, the oh-my-posh prompt (catppuccin_mocha) and nix-your-shell. They leave out `#omen`, so they build whichever host they run on. Also direnv with nix-direnv, fzf (Ctrl-R), zoxide (`z`), bat, ripgrep, fd, tree, sqlite, uv and shellcheck; history ignores duplicates and lines starting with a space |
 | `yazi` | The yazi file manager, opening text in Neovim, config from the yazi repo |
-| `fastfetch` | fastfetch, its config generated by Home Manager, with fastfetch's own logo unless a host sets one (mine is `users/admin/shell.nix`) |
+| `fastfetch` | fastfetch wrapped with its config and the Marin logo (`assets/fastfetch`) |
 | `utils` | `brightnessctl`, `playerctl` (media keys), `libnotify` (`notify-send`), `grimblast` (screenshots), `usbutils`, Thunar, `p7zip`, `btop`, `file`, `jq`, `xclip` |
 
 ## development
@@ -120,8 +118,8 @@ How the desktop pieces work together: [The desktop](desktop.md).
 |--------|--------------|
 | `git` | git's shared config and `gh`; git itself comes from `core`. Who you are, and my HTTPS-to-SSH rewrite for GitHub, are in each person's module (`modules/users/`) |
 | `lazygit` | lazygit |
-| `neovim` | Neovim with `~/.config/nvim` from the nvim repo, plus `ripgrep`, `nil` (Nix language server), `nixpkgs-fmt`, Node and gcc for plugins (that list is the nvim repo's own `flake.nix`) |
-| `vscode` | VS Code (FHS build, so marketplace extensions with binaries work), direnv, and extensions for Nix, Lua, Qt/QML, TOML, YAML and EditorConfig; I add Python, Svelte, ESLint, Prettier, Tailwind and Bun in `users/admin/vscode.nix`. `nil` and `nixpkgs-fmt` for the Nix extension. No settings of its own: the user links theirs live ([Dotfiles](dotfiles.md#live-linked-vs-code-settings-optional)) |
+| `neovim` | Neovim wrapped with the nvim repo's config, plus `ripgrep`, `nil` (Nix language server), `nixpkgs-fmt`, Node and gcc for plugins (that list is the nvim repo's own `flake.nix`) |
+| `vscode` | VS Code (FHS build, so marketplace extensions with binaries work), keeping sign-ins in GNOME Keyring, with direnv, `nil` and `nixpkgs-fmt`. Settings and extensions come from Settings Sync ([Dotfiles](dotfiles.md#vs-code)) |
 | `python3` | Python 3 with pandas and numpy |
 | `webdev` | Node, pnpm, Bun, TypeScript and its language server, HTML/CSS/JSON/ESLint servers, Svelte language server, Prettier; global installs go to `~/.local/share/pnpm` and `~/.npm-global` (both on `PATH`) |
 
@@ -132,7 +130,6 @@ How the desktop pieces work together: [The desktop](desktop.md).
 | Module | What it sets |
 |--------|--------------|
 | `firefox` | Firefox, as the default browser. my Marin start page is `users/admin/firefox-start-page.nix` |
-| `zen` | Zen, alongside Firefox: vertical tabs, Vim keys (Tridactyl) |
 | `vlc` | VLC |
 | `qimgv` | An image viewer |
 | `zathura` | A PDF viewer |
@@ -144,7 +141,7 @@ How the desktop pieces work together: [The desktop](desktop.md).
 | Module | What it sets |
 |--------|--------------|
 | `stremio` | The Stremio streaming server as a user service, started by hand: `systemctl --user start stremio-service` |
-| `bittorrent` | qBittorrent, its listening port 51413 opened in the firewall (TCP and UDP), and a first-run config using that port |
+| `bittorrent` | qBittorrent, its listening port 51413 opened in the firewall (TCP and UDP); set qBittorrent to that port once (Connection) |
 
 ## editing
 
@@ -166,7 +163,7 @@ Personal, so not in any shared bundle; omen lists them itself.
 | Module | What it sets |
 |--------|--------------|
 | `agent` | The local LLM bundle: Ollama (localhost; the host chooses its models, window and GPU build), SearXNG, Crush, and `nilo-agent` (the island's agent). See [Agents](agents.md) |
-| `ai` | Cloud coding agents: `claude-code` (the CLI, with a deny list merged into its `settings.json`) and `antigravity` (Google's editor and its CLI). See [Agents](agents.md) |
+| `ai` | Cloud coding agents: `claude-code` (the CLI) and `antigravity` (Google's editor and its CLI). See [Agents](agents.md) |
 
 ## Not used on omen
 

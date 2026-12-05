@@ -4,16 +4,15 @@
 
 Each config is its own public repo. Hyprland, kitty, Neovim, Quickshell and yazi are pulled in as
 flake inputs. VS Code's settings are optionally
-[linked live](#live-linked-vs-code-settings-optional).
+synced by [Settings Sync](#vs-code).
 
 | Repo | Deployed to | Used by feature |
 |------|-------------|-----------------|
-| [metalfingerdev/hypr](https://github.com/metalfingerdev/hypr) | `~/.config/hypr` | `hyprland` |
-| [metalfingerdev/kitty](https://github.com/metalfingerdev/kitty) | `~/.config/kitty` | `kitty` |
-| [metalfingerdev/nvim](https://github.com/metalfingerdev/nvim) | `~/.config/nvim` | `neovim` |
-| [metalfingerdev/quickshell](https://github.com/metalfingerdev/quickshell) | `~/.config/quickshell` | `quickshell` |
-| [metalfingerdev/yazi](https://github.com/metalfingerdev/yazi) | `~/.config/yazi` | `yazi` |
-| [metalfingerdev/vscode](https://github.com/metalfingerdev/vscode) ([optional live link](#live-linked-vs-code-settings-optional)) | `~/.config/Code/User/settings.json` | `vscode` |
+| [metalfingerdev/hypr](https://github.com/metalfingerdev/hypr) | `/etc/xdg/hypr` | `hyprland` |
+| [metalfingerdev/kitty](https://github.com/metalfingerdev/kitty) | kitty's wrapper (`--config`) | `kitty` |
+| [metalfingerdev/nvim](https://github.com/metalfingerdev/nvim) | nvim's wrapper (runtime path, `-u`) | `neovim` |
+| [metalfingerdev/quickshell](https://github.com/metalfingerdev/quickshell) | quickshell's wrapper (`QS_CONFIG_PATH`) | `quickshell` |
+| [metalfingerdev/yazi](https://github.com/metalfingerdev/yazi) | yazi's wrapper (`YAZI_CONFIG_HOME`) | `yazi` |
 
 ## How they get in
 
@@ -23,18 +22,19 @@ Each is a flake input in `flake.nix`:
 quickshell = { url = "github:metalfingerdev/quickshell"; inputs.nixpkgs.follows = "nixpkgs"; };
 ```
 
-The config stays plain files, and the feature links them into place:
+The config stays plain files, and the app's wrapper points at them in the store, so nothing is linked
+into `~/.config` ([ADR 0001](adr/0001-no-home-manager.md)):
 
 ```nix
-home.file.".config/quickshell".source = inputs.quickshell;
+wrapProgram $out/bin/quickshell --set-default QS_CONFIG_PATH ${self}    # the quickshell repo's flake.nix
 ```
 
-hypr, nvim, quickshell, yazi and nilo-agent also have a `flake.nix` of their own. It lists the programs
-their config calls (the island's cliphist and hyprpicker, Neovim's ripgrep and gcc, the binds' kitty and
-grimblast...) as `lib.mkPackage pkgs`, and the feature installs that, so this repo keeps no such list and
+nvim, quickshell, yazi and nilo-agent also have a `flake.nix` of their own. Its `lib.mkPackage pkgs` is the
+app wrapped with its config and the programs that config calls (the island's cliphist and hyprpicker,
+Neovim's ripgrep and gcc...), and the feature installs that, so this repo keeps no such list and
 a config can't call a program that isn't there. They follow this flake's nixpkgs: one of each. Nobody
 needs the `flake.nix`: without Nix, clone the repo into `~/.config` and install the programs from its
-README. kitty has none to list, so it stays `flake = false` ("just the files").
+README. kitty has none to list, so it stays `flake = false` ("just the files") and the kitty feature wraps it.
 
 Working copies are checked out in `config/<name>/`, each with its own git history and an `origin` on
 GitHub. This repo ignores `config/` (`.gitignore`), so they never show up in its `git status`.
@@ -84,16 +84,13 @@ cd ~/nixos-dotfiles
 for n in hypr kitty nvim quickshell yazi vscode; do git clone git@github.com:metalfingerdev/$n.git config/$n; done
 ```
 
-## Live-linked VS Code settings (optional)
+## VS Code
 
-My user module (`modules/users/admin/vscode.nix`) sets `xdg.configFile."Code/User/settings.json".source` to `config/vscode/settings.json`, linking VS Code's `settings.json`
-straight to a file (`mkOutOfStoreSymlink`) instead of a store copy. Edits, including ones from VS Code's
-settings UI, apply with no rebuild, and you commit them in that repo whenever you like. The shared feature keeps no
-settings of its own: without a user's link, VS Code writes its own file. If the linked file is missing, the link points at
-nothing and VS Code uses defaults. Extensions are installed by Nix (`modules/features/vscode`).
+VS Code's settings, keybindings and extensions come from its own Settings Sync once you sign in, not from
+this flake. `modules/features/vscode` only says how it starts (sign-ins in GNOME Keyring) and installs the
+tools extensions call; omen keeps it on the Radeon (`hosts/omen/radeon.nix`).
 
-fastfetch isn't a repo: its config is in `modules/features/fastfetch`, and a user sets their logo with
-`programs.fastfetch.settings.logo` (mine is `modules/users/admin/shell.nix`, the picture in `assets/`).
+fastfetch isn't a repo: its config and logo are in `modules/features/fastfetch` (the picture in `assets/`).
 
 The island takes one value from here, `NIXOS_FLAKE` (the quickshell repo's README, "From the environment"). hypr loads a machine's own files from `config/hypr/hosts/<hostname>/`, after its generic `modules/`, so they can override any Hyprland setting, and needs nothing from a host here.
 
@@ -101,8 +98,8 @@ The island takes one value from here, `NIXOS_FLAKE` (the quickshell repo's READM
 
 1. Create the repo on GitHub and push the config to it (its files at the top level).
 2. Add an input to `flake.nix`: `foo = { url = "github:metalfingerdev/foo"; flake = false; };` (or a flake that follows `nixpkgs`, if it lists programs, like the others)
-3. In the feature, take `inputs` in the file's arguments and use
-   `home.file.".config/foo".source = inputs.foo;`.
+3. In the feature, take `inputs` in the file's arguments and hand `inputs.foo` to the app's wrapper
+   (its config flag or variable).
 4. `nix flake lock`, then rebuild.
 5. Optionally `git clone` it into `config/foo` to edit it there.
 
