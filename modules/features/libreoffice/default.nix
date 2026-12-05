@@ -1,12 +1,9 @@
-{ self, ... }:
 {
   # LibreOffice, the default for Office and OpenDocument files. PDFs get Draw and Writer offered in
   # "Open with", without taking over as their default.
-  flake.modules.nixos.libreoffice.home-manager.sharedModules = [ self.modules.homeManager.libreoffice ];
-
-  flake.modules.homeManager.libreoffice = { pkgs, lib, ... }: {
-    home.packages = [ pkgs.libreoffice ];
-    xdg.mimeApps.defaultApplications =
+  flake.modules.nixos.libreoffice = { pkgs, lib, ... }: {
+    environment.systemPackages = [ pkgs.libreoffice ];
+    xdg.mime.defaultApplications =
       let
         writer = [ "application/msword" "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           "application/vnd.oasis.opendocument.text" "application/rtf" ];
@@ -17,6 +14,6 @@
       in
       lib.genAttrs writer (_: "writer.desktop") // lib.genAttrs calc (_: "calc.desktop")
       // lib.genAttrs impress (_: "impress.desktop");
-    xdg.mimeApps.associations.added."application/pdf" = [ "draw.desktop" "writer.desktop" ];
+    xdg.mime.addedAssociations."application/pdf" = [ "draw.desktop" "writer.desktop" ];
   };
 }
