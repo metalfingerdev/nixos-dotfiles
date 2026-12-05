@@ -7,10 +7,12 @@
       # Baked in at build time, not read from $NIXOS_FLAKE at run time: a terminal in a session that
       # started before a rebuild would still have the old environment.
       flake = self.lib.flakePath config;
-      # the prompt, its look carried with it
+      # The prompt, its look carried with it: catppuccin_mocha's segments (icons need a nerd font), its
+      # palette swapped for terminal colours, so it follows the theme through kitty, live in every shell.
       ohMyPosh = inputs.wrappers.wrappers.oh-my-posh.wrap {
         inherit pkgs;
-        theme = "catppuccin_mocha";    # icons need a nerd font
+        theme = "catppuccin_mocha";
+        settings.palette = { os = "darkGray"; blue = "blue"; pink = "magenta"; lavender = "cyan"; };
       };
       # `rebuild` also tells the island's activity (Activities.qml), which shows it while it runs and says how
       # it ended. The calls are best effort (no island running changes nothing) and the exit status is the
@@ -68,7 +70,8 @@
       };
       programs.fzf = { keybindings = true; fuzzyCompletion = true; };   # Ctrl-R history, Ctrl-T files, Alt-C dirs
       programs.zoxide.enable = true;          # `z` jumps to directories by frecency
-      programs.bat.enable = true;
+      # its colours from the terminal's, so it follows the theme
+      programs.bat = { enable = true; settings.theme = "ansi"; };
 
       environment.systemPackages = [ rebuild ohMyPosh ] ++ (with pkgs; [
         lsd

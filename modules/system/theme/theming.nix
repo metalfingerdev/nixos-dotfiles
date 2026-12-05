@@ -12,7 +12,7 @@
       palettes = "${inputs.quickshell}/palettes.json";
       presets = builtins.fromJSON (builtins.readFile palettes);
       lib' = ./jq;
-      targets = lib.mapAttrsToList (name: t: { inherit name; inherit (t) file path seed reload; filter = "${t.filter}"; })
+      targets = lib.mapAttrsToList (name: t: { inherit name; inherit (t) file path seed reload prepare; filter = "${t.filter}"; })
         cfg.targets;
       targetsJson = pkgs.writeText "theme-targets.json" (builtins.toJSON targets);
       defaultPalette = pkgs.writeText "palette.json" (builtins.toJSON presets.${cfg.palette});
@@ -44,6 +44,8 @@
             jq -e '.surface and .primary and .text' "$1" > /dev/null || { echo "theme: not a palette" >&2; exit 1; }
             mkdir -p "$state"
             jq -c '.[]' "$targets" | while read -r t; do
+              prep=$(jq -r .prepare <<< "$t")
+              [ -z "$prep" ] || sh -c "$prep" > /dev/null 2>&1 || true
               dest=$(where "$(jq -r .path <<< "$t")")
               mkdir -p "$(dirname "$dest")"
               jq -r -L ${lib'} -f "$(jq -r .filter <<< "$t")" "$1" > "$dest.tmp"
@@ -108,6 +110,7 @@
                 description = "Link `path` to the baked default while nothing is there, for apps that read only that one path.";
               };
               reload = lib.mkOption { type = lib.types.str; default = ""; description = "Shell line that makes running copies re-read it."; };
+              prepare = lib.mkOption { type = lib.types.str; default = ""; description = "Shell line run before the live file is written (e.g. install what reads it)."; };
             };
           }));
         };
