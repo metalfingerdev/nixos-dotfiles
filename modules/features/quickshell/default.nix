@@ -1,16 +1,17 @@
-{ inputs, self, ... }:
+{ inputs, ... }:
 {
-  flake.modules.nixos.quickshell.home-manager.sharedModules = [ self.modules.homeManager.quickshell ];
-
-  flake.modules.homeManager.quickshell = { config, pkgs, ... }:
+  flake.modules.nixos.quickshell = { config, lib, pkgs, ... }:
     let
-      # Quickshell with the programs the island calls, the image plugins nixpkgs' one lacks and
-      # `calendar`: all listed in the quickshell repo's flake.nix.
+      # Quickshell with the programs the island calls, the image plugins nixpkgs' one lacks, `calendar`, and
+      # the island itself as its config (QS_CONFIG_PATH): all in the quickshell repo's flake.nix.
       quickshell = inputs.quickshell.lib.mkPackage pkgs;
+      # the island's pictures at a path that outlives rebuilds (Wallpaper.qml: awww restores by path)
+      assets = "/run/current-system/sw/share/island/assets";
     in
     {
-      home.file.".config/quickshell".source = inputs.quickshell;
-      home.packages = [ quickshell ];
+      environment.systemPackages = [ quickshell ];
+      environment.pathsToLink = [ "/share/island" ];          # not linked into the system profile otherwise
+      environment.sessionVariables.ISLAND_ASSETS = assets;    # for a qs started by hand
 
       # The shell is the lock screen, the idle timer (dim, lock, suspend) and the notification
       # server, so it must come back if it falls: on a crash systemd starts it again, and it locks
@@ -18,22 +19,23 @@
       # Apps it starts go in scopes of their own (Toggles.launch), so a restart leaves them open.
       # It starts with the graphical session; Super+R restarts it through this unit (config/hypr/modules/binds.lua).
       systemd.user.services.quickshell = {
-        Unit = {
-          Description = "Quickshell: the island, notifications, idle and the lock screen";
-          PartOf = [ "graphical-session.target" ];
-          After = [ "graphical-session.target" ];
+        description = "Quickshell: the island, notifications, idle and the lock screen";
+        partOf = [ "graphical-session.target" ];
+        after = [ "graphical-session.target" ];
+        wantedBy = [ "graphical-session.target" ];
+        # user units don't get the shell's session variables (Generations.qml reads NIXOS_FLAKE)
+        environment = {
+          NIXOS_FLAKE = lib.replaceStrings [ "\${HOME}" ] [ "%h" ] config.environment.sessionVariables.NIXOS_FLAKE;
+          ISLAND_ASSETS = assets;
         };
-        Service = {
+        serviceConfig = {
           # The log rule: Qt's text-input-v3 warns each time the island lets go of the keyboard with a
           # text field focused (Hyprland has moved focus away before Qt switches text input off).
           # Harmless, and it was most of the log. A pragma in shell.qml comes too late for logging.
           ExecStart = "${quickshell}/bin/quickshell --log-rules qt.qpa.wayland.textinput.warning=false";
           Restart = "on-failure";
           RestartSec = 1;
-          # user units don't get the shell's session variables (Generations.qml reads it)
-          Environment = [ "NIXOS_FLAKE=${config.home.sessionVariables.NIXOS_FLAKE}" ];
         };
-        Install.WantedBy = [ "graphical-session.target" ];
       };
     };
 }

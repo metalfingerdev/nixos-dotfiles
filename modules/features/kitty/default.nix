@@ -1,13 +1,13 @@
-{ inputs, self, ... }:
+{ inputs, ... }:
 {
-  # kitty, the terminal that hypr's binds and the island open; its config is the kitty repo (a flake
-  # input, read-only in ~/.config/kitty).
+  # kitty, the terminal that hypr's binds and the island open, wrapped with the kitty repo's config (a
+  # flake input): it runs with --config, so nothing is read from ~/.config/kitty.
   flake.modules.nixos.kitty = { pkgs, ... }: {
-    home-manager.sharedModules = [ self.modules.homeManager.kitty ];
-    environment.systemPackages = [ pkgs.kitty ];
-  };
-
-  flake.modules.homeManager.kitty = { ... }: {
-    home.file.".config/kitty".source = inputs.kitty;
+    environment.systemPackages = [
+      (inputs.wrappers.wrappers.kitty.wrap {
+        inherit pkgs;
+        extraConfig = "include ${inputs.kitty}/kitty.conf";
+      })
+    ];
   };
 }

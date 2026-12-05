@@ -10,9 +10,7 @@
     # Hyprland's clients are forced to software GL, so they hand it plain shared-memory buffers instead
     # of the DMA-BUFs it fails to import from vmwgfx (hypr's env.lua sets it when it detects a VM).
     # quickshell is a systemd user unit, so it does not inherit Hyprland's hl.env.
-    home-manager.sharedModules = [ {
-      systemd.user.services.quickshell.Service.Environment = [ "LIBGL_ALWAYS_SOFTWARE=1" ];
-    } ];
+    systemd.user.services.quickshell.environment.LIBGL_ALWAYS_SOFTWARE = "1";
 
     # Aquamarine (the compositor's backend) reads this from uwsm's env-hyprland, before any config loads;
     # uwsm sources it from every XDG config dir, /etc/xdg included.
