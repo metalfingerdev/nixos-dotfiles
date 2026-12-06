@@ -10,6 +10,9 @@
       filter = ./theme.jq;
       file = "nvim.lua";
       seed = true;
+      # the roles it writes, and the 16 terminal colours tokyonight takes magenta and cyan from
+      slots = [ "surface" "container" "high" "highest" "primary" "onPrimary" "secondary" "onSecondary" "text" "dim"
+        "outline" "good" "warn" "bad" ] ++ map (i: "ansi${toString i}") (lib.range 0 15);
     };
 
     # Text and code open in nvim (its .desktop runs it in a terminal).
