@@ -35,7 +35,10 @@ is_preset() { jq -e --arg n "$1" '.[$n].roles != null' "$themes" > /dev/null; }
 exists() { jq -e --arg n "$1" '.[$n] != null' "$themes" > /dev/null; }
 reload() {
   [ -z "${THEME_NO_RELOAD:-}" ] || return 0
-  jq -r '.[].reload | select(. != "")' "$targets" | while read -r cmd; do sh -c "$cmd" > /dev/null 2>&1 || true; done
+  # each reload whole, as JSON (a reload may span lines: read line by line, its lines ran apart)
+  jq -c '.[].reload | select(. != "")' "$targets" | while read -r cmd; do
+    sh -c "$(jq -r . <<< "$cmd")" > /dev/null 2>&1 || true
+  done
 }
 # Point $1 (a link in $state) at $2, atomically.
 point() { ln -sfn "$2" "$state/$1.new" && mv -T "$state/$1.new" "$state/$1"; }

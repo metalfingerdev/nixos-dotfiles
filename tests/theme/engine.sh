@@ -77,5 +77,10 @@ echo '{"label": "Nord (shadowed)", "roles": '"$nord"', "apps": {"kitty": {"color
 th set nord 2> /dev/null
 check "a user theme shadows a shipped one" 'grep -qx "color4 #010101" "$state/current/kitty.conf" && ! grep -qx "color1 #ff5555" "$state/current/kitty.conf"'
 
+# a reload spanning lines runs whole (only a fake target, so nothing live is touched)
+jq '[.[] | select(.name == "kitty") | .reload = "a=1\nb=2\n[ \"$a$b\" = 12 ] && touch \"$HOME/reloaded\""]' "$t/targets.json" > "$t/reload.json"
+env HOME="$t/home" THEME_STATE="$state" THEME_NO_ISLAND=1 THEME_TARGETS="$t/reload.json" THEME_THEMES="$t/themes.json" "$theme" set rose 2> /dev/null
+check "a multi-line reload runs as one script" '[ -e "$t/home/reloaded" ]'
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
