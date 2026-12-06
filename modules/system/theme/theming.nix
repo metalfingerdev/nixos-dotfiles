@@ -1,7 +1,7 @@
 { inputs, ... }:
 {
-  # The theme engine (docs/adr/0002-theming.md, 0003-theme-specs-and-generations.md). A palette is the island's roles as JSON; the presets are
-  # the quickshell repo's palettes.json. Each feature that can be themed declares a target beside it: a jq
+  # The theme engine (docs/adr/0002-theming.md, 0003-theme-specs-and-generations.md). A palette is the island's roles as JSON; the themes are
+  # the themes repo's theme.json files. Each feature that can be themed declares a target beside it: a jq
   # filter (palette in, the app's colour file out), where the app reads that file, and how to reload it.
   # The same filters run twice: here at build time on `theme.palette` (the baked default every wrapper
   # carries), and in the `theme` command at run time on whatever palette is picked, into
@@ -9,8 +9,8 @@
   flake.modules.nixos.theming = { config, lib, pkgs, ... }:
     let
       cfg = config.theme;
-      palettes = "${inputs.quickshell}/palettes.json";
-      presets = builtins.fromJSON (builtins.readFile palettes);
+      # the themes repo: themes/<name>/theme.json each (read for the option's names and the default's roles)
+      shipped = inputs.themes.lib.themes;
       targets = lib.mapAttrsToList
         (name: t: { inherit name; inherit (t) file path mode reload prepare slots; filter = "${t.filter}"; })
         cfg.targets;
@@ -27,14 +27,20 @@
           export THEME_LIB=${./jq} THEME_RESOLVE=${./resolve.jq}
         '' + builtins.readFile ./engine.sh;
       };
-      # Shipped themes: every preset of palettes.json (its full palette as `roles`), with theme.themes merged
-      # in: a preset's name tunes it, a new name (with `extends`) is a new theme. Merged by jq, not Nix, so
-      # the presets keep palettes.json's key order (the nvim target writes roles in that order).
+      # Shipped themes: the themes repo's theme.json files, theme.themes merged over them (a shipped name tunes
+      # that theme, a new one with `extends` is a new theme). Merged by jq, not Nix, so roles keep their file's
+      # order (the nvim target writes them in it). A value starting with "./" is a file of that theme's folder,
+      # resolved per file before any merge, so a theme extending another keeps the other's pictures.
       overrides = pkgs.writeText "theme-overrides.json"
         (builtins.toJSON (lib.mapAttrs (_: t: lib.filterAttrs (_: v: v != null && v != { }) t) cfg.themes));
       themesJson = pkgs.runCommand "themes.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
-        jq --slurpfile o ${overrides} 'with_entries(.value = {label: .value.label, roles: .value}) * $o[0]' \
-          ${palettes} > $out
+        for f in ${inputs.themes}/themes/*/theme.json; do
+          n=$(basename "$(dirname "$f")")
+          jq --arg n "$n" --arg dir "${inputs.themes.lib.dir "$n"}" \
+            '{($n): (del(.packages, .fonts)
+               | if .roles then .roles = ({label: .label} + .roles) else . end
+               | if .apps then .apps |= walk(if type == "string" and startswith("./") then $dir + .[1:] else . end) else . end)}' "$f"
+        done | jq -s --slurpfile o ${overrides} 'add * $o[0]' > $out
       '';
       # The baked default (theme.palette), and every shipped theme resolved and rendered through every target:
       # a theme or filter that fails, or renders nothing, fails the build, not a live switch.
@@ -74,13 +80,13 @@
     {
       options.theme = {
         palette = lib.mkOption {
-          type = lib.types.enum (lib.attrNames presets);
+          type = lib.types.enum (lib.attrNames shipped);
           default = "teal";
-          description = "The palette every app is built with, from the quickshell repo's palettes.json.";
+          description = "The theme every app is built with, from the themes repo.";
         };
         themes = lib.mkOption {
           default = { };
-          description = "Shipped themes and their tweaks. A name that matches a preset in palettes.json tunes that preset; a new one extends another (docs/adr/0003).";
+          description = "Shipped themes and their tweaks. A name that matches a theme of the themes repo tunes it; a new one extends another (docs/adr/0003).";
           type = lib.types.attrsOf (lib.types.submodule {
             options = {
               label = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; description = "Its name in lists."; };
@@ -127,7 +133,7 @@
         colours = lib.mkOption {
           type = lib.types.attrs;
           readOnly = true;
-          default = presets.${cfg.palette};
+          default = shipped.${cfg.palette}.roles;
           description = "The default palette's roles, for settings fixed at build time (dark or light).";
         };
         default = lib.mkOption {
