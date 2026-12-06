@@ -264,6 +264,7 @@
         "nvim": "nvim",
         "quickshell": "quickshell",
         "sentinel": "sentinel",
+        "themes": "themes",
         "wrappers": "wrappers",
         "yazi": "yazi"
       }
@@ -306,6 +307,26 @@
       "original": {
         "owner": "AIZEN-Hado",
         "repo": "Sentinel",
+        "type": "github"
+      }
+    },
+    "themes": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796542296,
+        "narHash": "sha256-2v1gK9yyn4R97tmY4BL/AzGSpnlSjLUszeb0iKIxu6w=",
+        "owner": "metalfingerdev",
+        "repo": "themes",
+        "rev": "b55e0873f6b34ff65d17a202ea66f5f517b24eeb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "metalfingerdev",
+        "repo": "themes",
         "type": "github"
       }
     },
