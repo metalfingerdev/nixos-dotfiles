@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The theme command, end to end, in a throwaway home (docs/adr/0003). Nothing outside it is touched: no
-# island, no reloads, and targets with absolute paths (the greeter's) are moved into the test home.
+# reloads, and targets with absolute paths (the greeter's) are moved into the test home.
 # Run from the repo after a build: tests/theme/engine.sh [<path to the built theme command>]
 set -euo pipefail
 theme=${1:-$(readlink -f result)/sw/bin/theme}
@@ -15,7 +15,7 @@ jq '.nord.apps.kitty.color1 = "#ff5555"
     | .loopa = {extends: "loopb"} | .loopb = {extends: "loopa"}
     | .badhex = {extends: "nord", apps: {kitty: {color2: "red"}}}' "$shipped" > "$t/themes.json"
 state=$t/home/.local/state/theme
-th() { env HOME="$t/home" THEME_STATE="$state" THEME_USER_DIR="$t/home/.local/share/theme/themes" EDITOR=true THEME_NO_ISLAND=1 THEME_NO_RELOAD=1 THEME_TARGETS="${TG:-$t/targets.json}" \
+th() { env HOME="$t/home" THEME_STATE="$state" THEME_USER_DIR="$t/home/.local/share/theme/themes" THEME_TWEAKS="$t/home/.local/share/theme/tweaks" EDITOR=true THEME_NO_RELOAD=1 THEME_TARGETS="${TG:-$t/targets.json}" \
   THEME_THEMES="$t/themes.json" THEME_KEEP="${KEEP:-5}" "$theme" "$@"; }
 pass=0 fail=0
 ok() { echo "ok   $1"; pass=$((pass + 1)); }
@@ -62,7 +62,6 @@ check "new: a user theme extending nord" '[ "$(jq -r .extends "$f")" = nord ]'
 jq '.apps.kitty.color1 = "#00ff00"' "$f" > "$f.n" && mv "$f.n" "$f"
 th set mine2 2> "$t/err"
 check "user theme: applied, with its tweak" 'grep -qx "color1 #00ff00" "$state/current/kitty.conf"'
-check "user theme: notes the island won't follow" 'grep -q "island" "$t/err"'
 check "list --json: marks it as the user's" '[ "$(th list --json | jq -r ".[] | select(.name == \"mine2\") | .source")" = user ]'
 jq '.apps.kitty.colr1 = "#000000"' "$f" > "$f.n" && mv "$f.n" "$f"
 th validate mine2 > /dev/null 2> "$t/err"
@@ -77,9 +76,23 @@ echo '{"label": "Nord (shadowed)", "roles": '"$nord"', "apps": {"kitty": {"color
 th set nord 2> /dev/null
 check "a user theme shadows a shipped one" 'grep -qx "color4 #010101" "$state/current/kitty.conf" && ! grep -qx "color1 #ff5555" "$state/current/kitty.conf"'
 
+# tweaks: the third layer, kept per theme
+rm "$t/home/.local/share/theme/themes/nord.json"
+th set nord 2> /dev/null
+th tweak '{"apps": {"kitty": {"color5": "#0a0b0c"}}}' 2> /dev/null
+tw=$t/home/.local/share/theme/tweaks/nord.json
+check "tweak: kept in nord's file, applied over the shipped one" '[ -e "$tw" ] && grep -qx "color5 #0a0b0c" "$state/current/kitty.conf" && grep -qx "color1 #ff5555" "$state/current/kitty.conf"'
+check "tweak: theme list marks it" 'th list | grep -qx "nord (tweaked)"'
+th set rose 2> /dev/null; th set nord 2> /dev/null
+check "tweak: back on the theme, it returns" 'grep -qx "color5 #0a0b0c" "$state/current/kitty.conf"'
+check "tweak: a broken one is refused, the file kept" '! th tweak "{\"apps\": {\"kitty\": {\"color6\": \"nope\"}}}" 2> /dev/null && [ "$(jq -c . "$tw")" = "{\"apps\":{\"kitty\":{\"color5\":\"#0a0b0c\"}}}" ]'
+check "export: Nix for the user module" '[ "$(th export nord)" = "theme.themes.nord = { apps = { kitty = { color5 = \"#0a0b0c\"; }; }; };" ]'
+th tweak '{"apps": {"kitty": {"color5": null}}}' 2> /dev/null
+check "tweak: null removes it (and the empty file)" '[ ! -e "$tw" ] && ! grep -qx "color5 #0a0b0c" "$state/current/kitty.conf"'
+
 # a reload spanning lines runs whole (only a fake target, so nothing live is touched)
 jq '[.[] | select(.name == "kitty") | .reload = "a=1\nb=2\n[ \"$a$b\" = 12 ] && touch \"$HOME/reloaded\""]' "$t/targets.json" > "$t/reload.json"
-env HOME="$t/home" THEME_STATE="$state" THEME_NO_ISLAND=1 THEME_TARGETS="$t/reload.json" THEME_THEMES="$t/themes.json" "$theme" set rose 2> /dev/null
+env HOME="$t/home" THEME_STATE="$state" THEME_TARGETS="$t/reload.json" THEME_THEMES="$t/themes.json" "$theme" set rose 2> /dev/null
 check "a multi-line reload runs as one script" '[ -e "$t/home/reloaded" ]'
 
 echo "$pass passed, $fail failed"

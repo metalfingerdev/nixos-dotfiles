@@ -51,7 +51,7 @@ def resolve($themes; $payload; $types):
   | (reduce ($ch[] | $themes[.].apps // {}) as $a ({}; . * $a)) as $apps
   | { name: $asked,
       label: ([$ch[] | $themes[.].label // empty] | last // $asked),
-      source: ($payload.source // (if $asked != "" then "preset" else "custom" end)),
+      source: ($payload.source // ([$ch[] | $themes[.].source // empty] | last) // (if $asked != "" then "preset" else "custom" end)),
       chain: $ch,
       palette: $palette,
       tweaks: ($apps | with_entries(.key as $app | .value |= with_entries(.key as $slot

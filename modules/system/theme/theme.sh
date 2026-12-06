@@ -2,7 +2,7 @@
 # THEME_TARGETS (targets.json), THEME_THEMES (themes.json), THEME_DEFAULT (the baked default generation),
 # THEME_DEFAULT_NAME, THEME_KEEP (generations kept besides current and previous). For tests: THEME_STATE
 # (the state folder), THEME_TARGETS and THEME_THEMES (other lists), THEME_USER_DIR (user themes),
-# THEME_NO_ISLAND (don't ask the island), THEME_NO_RELOAD (no prepare or reload: no live app touched).
+# THEME_TWEAKS (tweak files), THEME_NO_RELOAD (no prepare or reload: no live app touched).
 #
 # A switch renders every target into one generation, gen/<hash>, and only then points `current` at it
 # (atomically, the old one kept as `previous`): a theme that fails to render changes nothing.
@@ -11,27 +11,37 @@ state=${THEME_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/theme}
 targets=$THEME_TARGETS
 # a person's own themes: their data, so ~/.local/share, not ~/.config (docs/adr/0001)
 userdir=${THEME_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/theme/themes}
+# what a person changed of a theme (in the island, or theme tweak): tweaks/<theme>.json, laid over it
+tweakdir=${THEME_TWEAKS:-${XDG_DATA_HOME:-$HOME/.local/share}/theme/tweaks}
 keep=${THEME_KEEP:-5}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# The shipped themes with the person's on top: <name>.json in $userdir, a whole theme each, shadowing a
-# shipped one of the same name (marked `user` for theme list).
+# The themes, in three layers, the last wins: the themes repo and theme.themes in Nix (both in
+# $THEME_THEMES); a person's own themes, <name>.json in $userdir, a whole theme each, shadowing a shipped one
+# of the same name (marked `user` for theme list); a tweak file per theme, laid over it (marked `tweaked`).
 themes=$work/themes.json
-cp "$THEME_THEMES" "$themes"
-for f in "$userdir"/*.json; do
-  [ -e "$f" ] || continue
-  n=$(basename "$f" .json)
-  jq -e 'type == "object"' "$f" > /dev/null 2>&1 || { echo "theme: $f is not a JSON object, skipped" >&2; continue; }
-  jq --arg n "$n" --slurpfile u "$f" '.[$n] = ($u[0] + {user: true})' "$themes" > "$themes.new" && mv "$themes.new" "$themes"
-done
+load_themes() {
+  cp "$THEME_THEMES" "$themes"
+  for f in "$userdir"/*.json; do
+    [ -e "$f" ] || continue
+    n=$(basename "$f" .json)
+    jq -e 'type == "object"' "$f" > /dev/null 2>&1 || { echo "theme: $f is not a JSON object, skipped" >&2; continue; }
+    jq --arg n "$n" --slurpfile u "$f" '.[$n] = ($u[0] + {user: true})' "$themes" > "$themes.new" && mv "$themes.new" "$themes"
+  done
+  for f in "$tweakdir"/*.json; do
+    [ -e "$f" ] || continue
+    n=$(basename "$f" .json)
+    jq -e 'type == "object"' "$f" > /dev/null 2>&1 || { echo "theme: $f is not a JSON object, skipped" >&2; continue; }
+    jq --arg n "$n" --slurpfile t "$f" 'if .[$n] then .[$n] = (.[$n] * $t[0] + {tweaked: true}) else . end' "$themes" > "$themes.new" \
+      && mv "$themes.new" "$themes"
+  done
+}
+load_themes
 
 where() { case $1 in \~/*) echo "$HOME/${1#\~/}" ;; *) echo "$1" ;; esac; }
 die() { echo "theme: $*" >&2; exit 1; }
 note() { echo "theme: $*" >&2; }
-# Tell a running island to take this preset (it then hands its palette back); fails without one.
-island() { [ -n "${THEME_NO_ISLAND:-}" ] && return 1; out=$(quickshell ipc call island palette "$1" 2> /dev/null) && [ -z "$out" ]; }
-is_preset() { jq -e --arg n "$1" '.[$n].roles != null' "$themes" > /dev/null; }
 exists() { jq -e --arg n "$1" '.[$n] != null' "$themes" > /dev/null; }
 reload() {
   [ -z "${THEME_NO_RELOAD:-}" ] || return 0
@@ -99,6 +109,11 @@ gc() {
     | while read -r g; do rm -rf "${state:?}/gen/${g:?}"; done
 }
 
+current_name() {
+  n=$(jq -r '.name // ""' "$state/current/spec.json" 2> /dev/null || true)
+  [ -n "$n" ] || die "the current theme has no name (it came from theme apply): theme set <theme> first"
+  echo "$n"
+}
 payload_of() { jq -n --arg n "$1" '{name: $n}' > "$work/payload.json"; }
 switch() { resolve "$1" && g=$(generation) && activate "$g"; }
 
@@ -108,9 +123,6 @@ case ${1:-} in
     if [ "$2" = - ]; then cat > "$work/payload.json"
     else
       exists "$2" || die "no theme $2 (theme list)"
-      # the island decides while it runs: it takes a preset and hands its palette back (theme apply)
-      if is_preset "$2" && island "$2"; then exit 0; fi
-      is_preset "$2" || note "the island can't take \"$2\" yet, so its own colours stay as they are"
       payload_of "$2"
     fi
     switch "$work/payload.json" ;;
@@ -125,10 +137,50 @@ case ${1:-} in
     point previous "$was"
     activate "$(readlink "$state/current")" ;;
   reset)   # back to the build's default generation
-    island "$THEME_DEFAULT_NAME" || true
     mkdir -p "$state"
     if [ -d /run/current-system/sw/share/theme/default ]; then activate /run/current-system/sw/share/theme/default
     else activate "$THEME_DEFAULT"; fi ;;
+  tweak)
+    # theme tweak '<json>' | - : merged into the current theme's tweak file (null removes a key), then
+    # applied; theme tweak --clear [<theme>]: that theme's tweaks gone
+    if [ "${2:-}" = --clear ]; then
+      n=${3:-$(current_name)}
+      rm -f "$tweakdir/$n.json"
+      load_themes
+      [ "$n" != "$(current_name)" ] || { payload_of "$n"; switch "$work/payload.json"; }
+      exit 0
+    fi
+    [ -n "${2:-}" ] || die "usage: theme tweak '<json>' | theme tweak - | theme tweak --clear [<theme>]"
+    if [ "$2" = - ]; then cat > "$work/tweak.json"; else printf '%s' "$2" > "$work/tweak.json"; fi
+    jq -e 'type == "object"' "$work/tweak.json" > /dev/null 2>&1 || die "a tweak is a JSON object, like {\"apps\": {\"kitty\": {\"background_opacity\": 0.8}}}"
+    n=$(current_name)
+    mkdir -p "$tweakdir"
+    [ -e "$tweakdir/$n.json" ] || echo '{}' > "$tweakdir/$n.json"
+    jq --slurpfile t "$work/tweak.json" '
+      def m($b): reduce ($b | to_entries[]) as $e (.;
+        if $e.value == null then del(.[$e.key])
+        elif ($e.value | type) == "object" and (.[$e.key] | type) == "object" then .[$e.key] |= m($e.value)
+        else .[$e.key] = $e.value end);
+      m($t[0]) | walk(if type == "object" then with_entries(select(.value != {})) else . end)' \
+      "$tweakdir/$n.json" > "$work/merged.json"
+    # checked before it is kept: a tweak that breaks the theme is refused, the file left as it was
+    cp "$tweakdir/$n.json" "$work/old.json"
+    mv "$work/merged.json" "$tweakdir/$n.json"
+    [ "$(jq -c . "$tweakdir/$n.json")" != '{}' ] || rm "$tweakdir/$n.json"   # nothing left: no file
+    load_themes
+    payload_of "$n"
+    ( resolve "$work/payload.json" ) || { mv "$work/old.json" "$tweakdir/$n.json"; exit 1; }
+    g=$(generation) && activate "$g" ;;
+  export)
+    # a theme's tweaks as Nix, for theme.themes in your user module (they become part of the build)
+    n=${2:-$(current_name)}
+    [ -e "$tweakdir/$n.json" ] || die "no tweaks of $n"
+    jq -r --arg n "$n" '
+      def key: if test("^[a-zA-Z_][a-zA-Z0-9_-]*$") then . else tojson end;
+      def nix: if type == "object" then "{ " + (to_entries | map("\(.key | key) = \(.value | nix);") | join(" ")) + " }"
+        elif type == "array" then "[ " + (map(nix) | join(" ")) + " ]"
+        elif type == "string" then tojson else tostring end;
+      "theme.themes.\($n | key) = \(nix);"' "$tweakdir/$n.json" ;;
   gc) gc ;;
   show)
     [ -n "${2:-}" ] || die "usage: theme show <theme>"
@@ -152,8 +204,8 @@ case ${1:-} in
     if [ "${2:-}" = --json ]; then
       jq '[to_entries[] | select(.key | startswith("_") | not)
            | {name: .key, label: (.value.label // .key), extends: (.value.extends // null),
-              source: (if .value.user then "user" else "preset" end)}]' "$themes"
-    else jq -r 'to_entries[] | select(.key | startswith("_") | not) | .key + (if .value.user then " (yours)" else "" end)' "$themes"; fi ;;
+              source: (if .value.user then "user" else "preset" end), tweaked: (.value.tweaked // false)}]' "$themes"
+    else jq -r 'to_entries[] | select(.key | startswith("_") | not) | .key + (if .value.user then " (yours)" else "" end) + (if .value.tweaked then " (tweaked)" else "" end)' "$themes"; fi ;;
   new)
     [ -n "${2:-}" ] || die "usage: theme new <name> [--from <theme>]"
     [[ $2 =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die "a theme name is lowercase letters, digits, - and _"
@@ -169,5 +221,5 @@ case ${1:-} in
     [ -e "$userdir/$2.json" ] || die "no theme of yours called $2 (theme new $2)"
     "${EDITOR:-nvim}" "$userdir/$2.json"
     exec "$0" validate "$2" ;;
-  *) die "usage: theme set <theme>|-, apply <file>|-, back, reset, show <theme>, slots [<target>], validate [<theme>], list [--json], new <name> [--from <theme>], edit <name>, get, gc" ;;
+  *) die "usage: theme set <theme>|-, apply <file>|-, back, reset, show <theme>, slots [<target>], validate [<theme>], list [--json], new <name> [--from <theme>], edit <name>, tweak <json>|-|--clear [<theme>], export [<theme>], get, gc" ;;
 esac

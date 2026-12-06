@@ -91,6 +91,8 @@
             options = {
               label = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; description = "Its name in lists."; };
               extends = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; description = "The theme it starts from."; };
+              roles = lib.mkOption { type = lib.types.nullOr (lib.types.attrsOf (lib.types.either lib.types.str lib.types.bool)); default = null; description = "A whole palette (the 14 roles and dark) replacing its own, as a recolour from the island's accent or wallpaper exports."; };
+              source = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; description = "Where its roles came from (accent, wallpaper), for the island."; };
               palette = lib.mkOption { type = lib.types.attrsOf lib.types.str; default = { }; description = "Role overrides: #rrggbb, @role or mix(a,b,t)."; };
               apps = lib.mkOption {
                 type = lib.types.attrsOf (lib.types.attrsOf (lib.types.oneOf [ lib.types.str lib.types.int lib.types.float ]));
