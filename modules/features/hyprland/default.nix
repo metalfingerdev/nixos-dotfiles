@@ -63,6 +63,7 @@
         file = "hyprland.lua";
         seed = true;
         reload = "hyprctl reload";
+        slots = [ "active_border" "inactive_border" ];
       };
       programs.hyprland = {
         enable = true;
