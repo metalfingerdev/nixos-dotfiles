@@ -12,7 +12,7 @@
       sw = "/run/current-system/sw/share";
       # the folders with the themes' pictures, for the island's picker (Wallpaper.qml)
       own = lib.filter (n: lib.attrNames (builtins.readDir "${inputs.themes}/themes/${n}") != [ "theme.json" ]) (lib.attrNames themes);
-      wallpapers = lib.concatMapStringsSep ":" (d: "${sw}/backgrounds/${d}") ([ "nixos" ] ++ map (n: "themes/${n}") own);
+      wallpapers = lib.concatMapStringsSep ":" (d: "${sw}/backgrounds/${d}") (map (n: "themes/${n}") own);
       assets = inputs.themes.lib.mkPackage pkgs;
     in
     {
