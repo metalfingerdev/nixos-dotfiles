@@ -95,5 +95,16 @@ jq '[.[] | select(.name == "kitty") | .reload = "a=1\nb=2\n[ \"$a$b\" = 12 ] && 
 env HOME="$t/home" THEME_STATE="$state" THEME_TARGETS="$t/reload.json" THEME_THEMES="$t/themes.json" "$theme" set rose 2> /dev/null
 check "a multi-line reload runs as one script" '[ -e "$t/home/reloaded" ]'
 
+# only what changed reloads; a failure is kept (theme status), the switch still made
+jq --arg l "$t/home/log" '[(.[] | select(.name == "kitty") | .reload = "echo kitty >> \($l)"),
+     (.[] | select(.name == "hyprland") | .name = "fixed" | .file = "fixed" | .filter = "'"$t"'/fixed.jq" | .reload = "echo fixed >> \($l)"),
+     (.[] | select(.name == "nvim") | .name = "broken" | .reload = "echo nope >&2; exit 4")]' "$t/targets.json" > "$t/changed.json"
+echo '"same for every theme"' > "$t/fixed.jq"
+sw() { env HOME="$t/home" THEME_STATE="$state" THEME_TARGETS="$t/changed.json" THEME_THEMES="$t/themes.json" "$theme" set "$1" 2> /dev/null; }
+sw rose; : > "$t/home/log"; sw nord
+check "a changed file reloads, an unchanged one doesn't" '[ "$(sort "$t/home/log" | tr "\n" " ")" = "kitty " ]'
+check "status: the failure and its words" '[ "$(env THEME_STATE="$state" "$theme" status --json | jq -r ".targets[] | select(.name == \"broken\") | \"\(.ok) \(.error)\"")" = "false nope" ]'
+check "status: the switch still made" '[ "$(env THEME_STATE="$state" "$theme" status --json | jq -r .name)" = nord ]'
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

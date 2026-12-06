@@ -49,12 +49,30 @@ where() { case $1 in \~/*) echo "$HOME/${1#\~/}" ;; *) echo "$1" ;; esac; }
 die() { echo "theme: $*" >&2; exit 1; }
 note() { echo "theme: $*" >&2; }
 exists() { jq -e --arg n "$1" '.[$n] != null' "$themes" > /dev/null; }
+# Reload each target whose file changed since $1 (the generation switched from; none: all), or that asks
+# to always (it reads more than its file). Each reload runs whole (it may span lines), and how it went is
+# kept in status.json (theme status); a failure also goes to the journal (journalctl -t theme).
 reload() {
-  [ -z "${THEME_NO_RELOAD:-}" ] || return 0
-  # each reload whole, as JSON (a reload may span lines: read line by line, its lines ran apart)
-  jq -c '.[].reload | select(. != "")' "$targets" | while read -r cmd; do
-    sh -c "$(jq -r . <<< "$cmd")" > /dev/null 2>&1 || true
+  was=$1
+  jq -n --arg n "$(jq -r '.name // ""' "$state/current/spec.json" 2> /dev/null)" '{name: $n, at: (now | todate), targets: []}' > "$work/status.json"
+  jq -c '.[] | select(.reload != "")' "$targets" | while read -r t; do
+    name=$(jq -r .name <<< "$t") file=$(jq -r .file <<< "$t")
+    if [ "$(jq -r '.always // false' <<< "$t")" != true ] && [ -n "$was" ] && cmp -s "$was/$file" "$state/current/$file"; then
+      jq --arg n "$name" '.targets += [{name: $n, reloaded: false, ok: true}]' "$work/status.json" > "$work/s.new" && mv "$work/s.new" "$work/status.json"
+      continue
+    fi
+    ok=true err=""
+    if [ -n "${THEME_NO_RELOAD:-}" ]; then ok=skipped
+    elif ! err=$(sh -c "$(jq -r .reload <<< "$t")" 2>&1 > /dev/null); then
+      ok=false
+      printf '%s reload failed: %s\n' "$name" "$(tail -c 300 <<< "$err")" | systemd-cat -t theme -p warning 2> /dev/null || true
+      note "$name didn't reload (theme status)"
+    fi
+    jq --arg n "$name" --arg ok "$ok" --arg e "$(tail -c 300 <<< "$err")" \
+      '.targets += [{name: $n, reloaded: ($ok != "skipped"), ok: ($ok != "false")} + (if $ok == "false" then {error: $e} else {} end)]' \
+      "$work/status.json" > "$work/s.new" && mv "$work/s.new" "$work/status.json"
   done
+  mv "$work/status.json" "$state/status.json"
 }
 # Point $1 (a link in $state) at $2, atomically.
 point() { ln -sfn "$2" "$state/$1.new" && mv -T "$state/$1.new" "$state/$1"; }
@@ -86,22 +104,25 @@ generation() {
   echo "$state/gen/$hash"
 }
 
-# Make $1 (a generation folder) the current one: previous <- current, current <- $1, copy targets, reload.
+# Make $1 (a generation folder) the current one: previous <- current, current <- $1, copy targets, reload
+# what changed since $2 (default: the current one before).
 activate() {
+  was=${2:-$(readlink -f "$state/current" 2> /dev/null || true)}
   if [ -e "$state/current" ] && [ "$(readlink -f "$state/current")" != "$(readlink -f "$1")" ]; then
     point previous "$(readlink "$state/current")"
   fi
   point current "$1"
   # targets an app reads where a link won't do (another user, a watcher on the file itself): a copy
   jq -c '.[] | select(.mode == "copy")' "$targets" | while read -r t; do
+    dest=$(where "$(jq -r .path <<< "$t")")
+    ! cmp -s "$state/current/$(jq -r .file <<< "$t")" "$dest" || continue   # already this
     prep=$(jq -r .prepare <<< "$t")
     [ -z "$prep" ] || [ -n "${THEME_NO_RELOAD:-}" ] || sh -c "$prep" > /dev/null 2>&1 || true
-    dest=$(where "$(jq -r .path <<< "$t")")
     mkdir -p "$(dirname "$dest")"
     cp "$state/current/$(jq -r .file <<< "$t")" "$dest.tmp"
     mv -f "$dest.tmp" "$dest"
   done
-  reload
+  reload "$was"
   gc
 }
 
@@ -141,7 +162,7 @@ case ${1:-} in
     was=$(readlink "$state/current")
     point current "$(readlink "$state/previous")"
     point previous "$was"
-    activate "$(readlink "$state/current")" ;;
+    activate "$(readlink "$state/current")" "$was" ;;
   reset)   # back to the build's default generation
     mkdir -p "$state"
     if [ -d /run/current-system/sw/share/theme/default ]; then activate /run/current-system/sw/share/theme/default
@@ -188,6 +209,10 @@ case ${1:-} in
         elif type == "string" then tojson else tostring end;
       "theme.themes.\($n | key) = \(nix);"' "$tweakdir/$n.json" ;;
   gc) gc ;;
+  status)
+    [ -e "$state/status.json" ] || die "no switch yet"
+    if [ "${2:-}" = --json ]; then cat "$state/status.json"
+    else jq -r '"\(.name) at \(.at)", (.targets[] | "  \(.name): \(if .ok | not then "FAILED: \(.error)" elif .reloaded then "reloaded" else "unchanged" end)")' "$state/status.json"; fi ;;
   show)
     [ -n "${2:-}" ] || die "usage: theme show <theme>"
     exists "$2" || die "no theme $2 (theme list)"
@@ -232,5 +257,5 @@ case ${1:-} in
     [ -e "$userdir/$2.json" ] || die "no theme of yours called $2 (theme new $2)"
     "${EDITOR:-nvim}" "$userdir/$2.json"
     exec "$0" validate "$2" ;;
-  *) die "usage: theme set <theme>|-, apply <file>|-, back, reset, show <theme>, slots [<target>], validate [<theme>], list [--json], new <name> [--from <theme>], edit <name>, tweak <json>|-|--clear [<theme>], export [<theme>], get, gc" ;;
+  *) die "usage: theme set <theme>|-, apply <file>|-, back, reset, show <theme>, slots [<target>], validate [<theme>], list [--json], new <name> [--from <theme>], edit <name>, tweak <json>|-|--clear [<theme>], export [<theme>], status [--json], get, gc" ;;
 esac

@@ -21,6 +21,7 @@
           islandBlur = "number"; activeOpacity = "number"; inactiveOpacity = "number";
         };
         reload = "quickshell ipc call theme changed";
+        always = true;   # it reads the palette, pictures and wallpaper too
       };
       theme.targets.pictures = {
         filter = ./pictures.jq;

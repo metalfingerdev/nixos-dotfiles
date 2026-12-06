@@ -12,7 +12,7 @@
       # the themes repo: themes/<name>/theme.json each (read for the option's names and the default's roles)
       shipped = inputs.themes.lib.themes;
       targets = lib.mapAttrsToList
-        (name: t: { inherit name; inherit (t) file path mode reload prepare slots; filter = "${t.filter}"; })
+        (name: t: { inherit name; inherit (t) file path mode reload prepare slots always; filter = "${t.filter}"; })
         cfg.targets;
       targetsJson = pkgs.writeText "theme-targets.json" (builtins.toJSON targets);
       # What rendering needs, without prepare/reload: vscode's prepare names a package built from the
@@ -120,6 +120,7 @@
                 description = "How `path` gets the current generation's file: a link (kept by tmpfiles), or a copy made on every switch, for apps that can't follow one (another user, a watcher on the file itself).";
               };
               reload = lib.mkOption { type = lib.types.str; default = ""; description = "Shell line that makes running copies re-read it."; };
+              always = lib.mkOption { type = lib.types.bool; default = false; description = "Reload on every switch, not only when its file changed (it reads other files of the generation too)."; };
               prepare = lib.mkOption { type = lib.types.str; default = ""; description = "Shell line run before the live file is written (e.g. install what reads it)."; };
               slots = lib.mkOption {
                 # a list is all colours, the common case
@@ -130,6 +131,12 @@
               };
             };
           }));
+        };
+        defaultApps = lib.mkOption {
+          type = lib.types.attrs;
+          readOnly = true;
+          default = lib.recursiveUpdate (shipped.${cfg.palette}.apps or { }) (lib.filterAttrs (_: v: v != { }) (cfg.themes.${cfg.palette}.apps or { }));
+          description = "The default theme's own tweaks (the themes repo's, then theme.themes'; not what it extends), for settings fixed at build time.";
         };
         keep = lib.mkOption { type = lib.types.ints.unsigned; default = 5; description = "Generations kept besides the current and previous one."; };
         colours = lib.mkOption {
