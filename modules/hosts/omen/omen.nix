@@ -15,6 +15,9 @@
 
     # the boot splash in the default theme's colours, and a quiet boot (modules/system/theme/splash.nix)
     theme.boot.splash = true;
+    # the firmware otherwise starts at 1024x768, which Plymouth skips (not the panel's own resolution), so the
+    # splash had no screen until amdgpu loaded, as boot ended; at "max" it's the panel's 1920x1080
+    boot.lanzaboote.settings.console-mode = "max";
 
     # HP BIOS warning suppress
     boot.blacklistedKernelModules = [ "hp_bioscfg" ];
