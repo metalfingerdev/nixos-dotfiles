@@ -63,7 +63,7 @@ reload() {
     fi
     ok=true err=""
     if [ -n "${THEME_NO_RELOAD:-}" ]; then ok=skipped
-    elif ! err=$(sh -c "$(jq -r .reload <<< "$t")" 2>&1 > /dev/null); then
+    elif ! err=$(sh -c "$(jq -r .reload <<< "$t")" 2>&1 > /dev/null 9>&-); then
       ok=false
       printf '%s reload failed: %s\n' "$name" "$(tail -c 300 <<< "$err")" | systemd-cat -t theme -p warning 2> /dev/null || true
       note "$name didn't reload (theme status)"
@@ -117,7 +117,7 @@ activate() {
     dest=$(where "$(jq -r .path <<< "$t")")
     ! cmp -s "$state/current/$(jq -r .file <<< "$t")" "$dest" || continue   # already this
     prep=$(jq -r .prepare <<< "$t")
-    [ -z "$prep" ] || [ -n "${THEME_NO_RELOAD:-}" ] || sh -c "$prep" > /dev/null 2>&1 || true
+    [ -z "$prep" ] || [ -n "${THEME_NO_RELOAD:-}" ] || sh -c "$prep" > /dev/null 2>&1 9>&- || true
     mkdir -p "$(dirname "$dest")"
     cp "$state/current/$(jq -r .file <<< "$t")" "$dest.tmp"
     mv -f "$dest.tmp" "$dest"
