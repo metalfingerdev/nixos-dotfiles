@@ -43,7 +43,7 @@
         d=$out/share/theme/default
         mkdir -p $d $out/share/theme/themes
         jq -n --arg n ${cfg.palette} '{name: $n}' > payload.json
-        theme-engine resolve ${themesJson} payload.json > spec.json
+        theme-engine resolve ${themesJson} payload.json ${renderJson} > spec.json
         theme-engine render ${renderJson} spec.json $d
         cp spec.json $d/spec.json
         cp ${themesJson} $out/share/theme/themes.json
@@ -51,7 +51,7 @@
           jq --arg n "$n" '.[$n]' ${themesJson} > "$out/share/theme/themes/$n.json"
           if [ "$n" = _generated ]; then jq '.palette' $d/spec.json > p.json
           else jq -n --arg n "$n" '{name: $n}' > p.json; fi
-          theme-engine resolve ${themesJson} p.json > s.json
+          theme-engine resolve ${themesJson} p.json ${renderJson} > s.json
           theme-engine check ${renderJson} s.json
           theme-engine render ${renderJson} s.json "check/$n"
         done
@@ -69,7 +69,7 @@
       unknown = lib.concatLists (lib.mapAttrsToList (theme: t: lib.concatLists (lib.mapAttrsToList (app: slots:
         if !(cfg.targets ? ${app}) then [ "theme.themes.${theme}.apps.${app}: no such theme target" ]
         else map (slot: "theme.themes.${theme}.apps.${app}.${slot}: ${app} has no such slot")
-          (lib.filter (slot: !(lib.elem slot cfg.targets.${app}.slots)) (lib.attrNames slots))) t.apps)) cfg.themes);
+          (lib.filter (slot: !(cfg.targets.${app}.slots ? ${slot})) (lib.attrNames slots))) t.apps)) cfg.themes);
     in
     {
       options.theme = {
@@ -87,9 +87,9 @@
               extends = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; description = "The theme it starts from."; };
               palette = lib.mkOption { type = lib.types.attrsOf lib.types.str; default = { }; description = "Role overrides: #rrggbb, @role or mix(a,b,t)."; };
               apps = lib.mkOption {
-                type = lib.types.attrsOf (lib.types.attrsOf lib.types.str);
+                type = lib.types.attrsOf (lib.types.attrsOf (lib.types.oneOf [ lib.types.str lib.types.int lib.types.float ]));
                 default = { };
-                description = "Per target, slot tweaks: #rrggbb, @role or mix(a,b,t) (theme slots lists them).";
+                description = "Per target, slot tweaks: a colour (#rrggbb, @role or mix(a,b,t)), a number or text, as the slot says (theme slots lists them).";
               };
             };
           });
@@ -113,7 +113,13 @@
               };
               reload = lib.mkOption { type = lib.types.str; default = ""; description = "Shell line that makes running copies re-read it."; };
               prepare = lib.mkOption { type = lib.types.str; default = ""; description = "Shell line run before the live file is written (e.g. install what reads it)."; };
-              slots = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; description = "Names a theme may tweak for this app."; };
+              slots = lib.mkOption {
+                # a list is all colours, the common case
+                type = lib.types.coercedTo (lib.types.listOf lib.types.str) (l: lib.genAttrs l (_: "colour"))
+                  (lib.types.attrsOf (lib.types.enum [ "colour" "number" "text" ]));
+                default = { };
+                description = "What a theme may tweak for this app, and each one's kind: colour (#hex, @role, mix), number or text.";
+              };
             };
           }));
         };

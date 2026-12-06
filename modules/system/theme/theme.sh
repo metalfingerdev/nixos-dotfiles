@@ -44,7 +44,7 @@ point() { ln -sfn "$2" "$state/$1.new" && mv -T "$state/$1.new" "$state/$1"; }
 resolve() {
   jq -e '(.surface and .primary and .text) or ((.name // "") != "")' "$1" > /dev/null \
     || die "not a palette (it needs surface, primary and text, or a theme name)"
-  theme-engine resolve "$themes" "$1" > "$work/spec.json" || die "could not resolve the theme; nothing was changed"
+  theme-engine resolve "$themes" "$1" "$targets" > "$work/spec.json" || die "could not resolve the theme; nothing was changed"
   theme-engine check "$targets" "$work/spec.json"
 }
 
@@ -131,10 +131,10 @@ case ${1:-} in
     [ -n "${2:-}" ] || die "usage: theme show <theme>"
     exists "$2" || die "no theme $2 (theme list)"
     payload_of "$2"
-    theme-engine resolve "$themes" "$work/payload.json" | jq '{name, label, chain, palette, tweaks}' ;;
+    theme-engine resolve "$themes" "$work/payload.json" "$targets" | jq '{name, label, chain, palette, tweaks}' ;;
   slots)
-    if [ -n "${2:-}" ]; then jq -r --arg n "$2" '.[] | select(.name == $n) | .slots[]' "$targets"
-    else jq -r '.[] | "\(.name): \(.slots | join(" "))"' "$targets"; fi ;;
+    if [ -n "${2:-}" ]; then jq -r --arg n "$2" '.[] | select(.name == $n) | .slots | to_entries[] | "\(.key) (\(.value))"' "$targets"
+    else jq -r '.[] | "\(.name): \(.slots | keys_unsorted | join(" "))"' "$targets"; fi ;;
   validate)
     names=${2:-$(jq -r 'keys[] | select(startswith("_") | not)' "$themes")}
     for n in $names; do

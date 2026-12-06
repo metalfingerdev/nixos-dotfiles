@@ -20,7 +20,19 @@ def chain($themes; $name): _chain($themes; $name; $name; []);
 # sent any (the island may have adjusted contrast), else its preset's; then each theme's role overrides
 # base to leaf; then every tweak against the final palette, merged leaf-wins. No name, or one no theme
 # has: the `_generated` theme's tweaks, if there is one.
-def resolve($themes; $payload):
+# One tweak, checked against its slot's type ($type: "colour", "number", "text", or null for an undeclared
+# slot, which passes through unchecked; `theme-engine check` warns about it).
+def typed($type; $palette; $where):
+  if $type == "number" then
+    (if type == "number" then . elif type == "string" and (tonumber? // null) != null then tonumber
+     else error("\($where): \(tojson) is not a number") end)
+  elif $type == "text" then
+    (if type == "string" then . else error("\($where): \(tojson) is not text") end)
+  elif $type == "colour" then value($palette; $where)
+  else . end;
+
+def resolve($themes; $payload): resolve($themes; $payload; {});
+def resolve($themes; $payload; $types):
   ($payload.name // "") as $asked
   | (if $asked != "" and $themes[$asked] != null then $asked
      elif $themes["_generated"] != null then "_generated" else null end) as $n
@@ -43,6 +55,8 @@ def resolve($themes; $payload):
       chain: $ch,
       palette: $palette,
       tweaks: ($apps | with_entries(.key as $app | .value |= with_entries(.key as $slot
-        | .value |= value($palette; "theme \($n): apps.\($app).\($slot)")))) };
+        | .value |= typed($types[$app][$slot]; $palette; "theme \($n): apps.\($app).\($slot)")))) };
 
-resolve($themes[0]; $payload[0])
+# slot types per target, from the target list when one is given
+(if $ARGS.named.targets then ($ARGS.named.targets[0] | map({(.name): (.slots // {})}) | add // {}) else {} end) as $types
+| resolve($themes[0]; $payload[0]; $types)
