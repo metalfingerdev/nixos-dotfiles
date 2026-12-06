@@ -21,7 +21,7 @@
         inherit pkgs;
         extraConfig = ''
           include ${inputs.kitty}/kitty.conf
-          include ${config.theme.default}/share/theme/kitty.conf
+          include ${config.theme.default}/share/theme/default/kitty.conf
           include ${config.theme.targets.kitty.path}
         '';
       })

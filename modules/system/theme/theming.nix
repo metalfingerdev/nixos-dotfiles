@@ -12,7 +12,7 @@
       palettes = "${inputs.quickshell}/palettes.json";
       presets = builtins.fromJSON (builtins.readFile palettes);
       targets = lib.mapAttrsToList
-        (name: t: { inherit name; inherit (t) file path seed reload prepare slots; filter = "${t.filter}"; })
+        (name: t: { inherit name; inherit (t) file path mode reload prepare slots; filter = "${t.filter}"; })
         cfg.targets;
       targetsJson = pkgs.writeText "theme-targets.json" (builtins.toJSON targets);
       # What rendering needs, without prepare/reload: vscode's prepare names a package built from the
@@ -39,18 +39,21 @@
       # The baked default (theme.palette), and every shipped theme resolved and rendered through every target:
       # a theme or filter that fails, or renders nothing, fails the build, not a live switch.
       rendered = pkgs.runCommand "theme-default" { nativeBuildInputs = [ pkgs.jq engine ]; } ''
-        mkdir -p $out/share/theme
+        # the default, laid out as a generation (the seed of ~/.local/state/theme/current)
+        d=$out/share/theme/default
+        mkdir -p $d $out/share/theme/themes
         jq -n --arg n ${cfg.palette} '{name: $n}' > payload.json
-        theme-engine resolve ${themesJson} payload.json > $out/share/theme/spec.json
-        theme-engine render ${renderJson} $out/share/theme/spec.json $out/share/theme
-        jq '.palette' $out/share/theme/spec.json > $out/share/theme/palette.json
+        theme-engine resolve ${themesJson} payload.json > spec.json
+        theme-engine render ${renderJson} spec.json $d
+        cp spec.json $d/spec.json
         cp ${themesJson} $out/share/theme/themes.json
         for n in $(jq -r 'keys[]' ${themesJson}); do
-          if [ "$n" = _generated ]; then jq '.palette' $out/share/theme/spec.json > p.json
+          jq --arg n "$n" '.[$n]' ${themesJson} > "$out/share/theme/themes/$n.json"
+          if [ "$n" = _generated ]; then jq '.palette' $d/spec.json > p.json
           else jq -n --arg n "$n" '{name: $n}' > p.json; fi
-          theme-engine resolve ${themesJson} p.json > spec.json
-          theme-engine check ${renderJson} spec.json
-          theme-engine render ${renderJson} spec.json "check/$n"
+          theme-engine resolve ${themesJson} p.json > s.json
+          theme-engine check ${renderJson} s.json
+          theme-engine render ${renderJson} s.json "check/$n"
         done
       '';
       theme = pkgs.writeShellApplication {
@@ -58,8 +61,8 @@
         runtimeInputs = with pkgs; [ jq coreutils procps systemd engine ];
         text = ''
           export THEME_TARGETS=''${THEME_TARGETS:-${targetsJson}} THEME_THEMES=''${THEME_THEMES:-${themesJson}}
-          export THEME_DEFAULT=${rendered}/share/theme
-          export THEME_DEFAULT_NAME=${cfg.palette}
+          export THEME_DEFAULT=${rendered}/share/theme/default THEME_DEFAULT_NAME=${cfg.palette}
+          export THEME_KEEP=''${THEME_KEEP:-${toString cfg.keep}}
         '' + builtins.readFile ./theme.sh;
       };
       # Tweaks for a target or slot nobody declared: a warning at evaluation, naming theme, app and slot.
@@ -100,13 +103,13 @@
               file = lib.mkOption { type = lib.types.str; default = name; description = "Its name in the baked default (share/theme/)."; };
               path = lib.mkOption {
                 type = lib.types.str;
-                default = "~/.local/state/theme/${config.file}";
-                description = "Where the app reads the live file (~ is the home folder).";
+                default = "~/.local/state/theme/current/${config.file}";
+                description = "Where the app reads its file (~ is the home folder); by default straight from the current generation.";
               };
-              seed = lib.mkOption {
-                type = lib.types.bool;
-                default = false;
-                description = "Link `path` to the baked default while nothing is there, for apps that read only that one path.";
+              mode = lib.mkOption {
+                type = lib.types.enum [ "link" "copy" ];
+                default = "link";
+                description = "How `path` gets the current generation's file: a link (kept by tmpfiles), or a copy made on every switch, for apps that can't follow one (another user, a watcher on the file itself).";
               };
               reload = lib.mkOption { type = lib.types.str; default = ""; description = "Shell line that makes running copies re-read it."; };
               prepare = lib.mkOption { type = lib.types.str; default = ""; description = "Shell line run before the live file is written (e.g. install what reads it)."; };
@@ -114,6 +117,7 @@
             };
           }));
         };
+        keep = lib.mkOption { type = lib.types.ints.unsigned; default = 5; description = "Generations kept besides the current and previous one."; };
         colours = lib.mkOption {
           type = lib.types.attrs;
           readOnly = true;
@@ -124,7 +128,7 @@
           type = lib.types.package;
           readOnly = true;
           default = rendered;
-          description = "Every target rendered with `palette`, in share/theme/: what the wrappers include.";
+          description = "Every target rendered with `palette`, in share/theme/default/: what the wrappers include.";
         };
       };
 
@@ -132,9 +136,12 @@
         warnings = unknown;
         environment.systemPackages = [ theme rendered ];
         environment.pathsToLink = [ "/share/theme" ];
-        # a path that outlives rebuilds and always holds the current default
-        systemd.user.tmpfiles.rules = lib.concatMap
-          (t: lib.optional t.seed "L ${lib.replaceStrings [ "~" ] [ "%h" ] t.path} - - - - /run/current-system/sw/share/theme/${t.file}")
+        # ~/.local/state/theme/current starts at the build's default (a path that follows rebuilds) and is only
+        # created when missing; the paths apps read as a link always point into it
+        systemd.user.tmpfiles.rules = [ "L %h/.local/state/theme/current - - - - /run/current-system/sw/share/theme/default" ]
+          ++ lib.concatMap (t: let p = lib.replaceStrings [ "~" ] [ "%h" ] t.path; in
+            lib.optional (t.mode == "link" && p != "%h/.local/state/theme/current/${t.file}")
+              "L+ ${p} - - - - %h/.local/state/theme/current/${t.file}")
           targets;
       };
     };

@@ -11,7 +11,7 @@
       # VS Code repaints (`_watch`). Pick "Island" once in VS Code; Settings Sync keeps the choice.
       vsix = pkgs.runCommand "island-theme.vsix" { nativeBuildInputs = [ pkgs.zip ]; } ''
         mkdir -p x/extension/themes && cd x
-        cp ${config.theme.default}/share/theme/vscode.json extension/themes/island.json
+        cp ${config.theme.default}/share/theme/default/vscode.json extension/themes/island.json
         cat > extension/package.json <<'JSON'
         ${builtins.toJSON {
           name = "island-theme"; publisher = "local"; version = "1.0.0"; displayName = "Island";
@@ -41,6 +41,7 @@
         filter = ./theme.jq;
         file = "vscode.json";
         path = "~/.vscode/extensions/${ext}/themes/island.json";
+        mode = "copy";   # _watch watches the file, not what a link points at
         # every workbench colour it sets, and a token.<kind> per group of code
         slots = [
           "editor.background" "editor.foreground" "editorLineNumber.foreground"

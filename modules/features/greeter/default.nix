@@ -41,7 +41,7 @@
         export GREETER_USERS='${builtins.toJSON users}'
         export GREETER_SESSIONS=${sessions}
         export GREETER_SESSION='${builtins.toJSON sessionCommand}'
-        export GREETER_PALETTE=${config.theme.default}/share/theme/greeter.json
+        export GREETER_PALETTE=${config.theme.default}/share/theme/default/greeter.json
         run=''${XDG_RUNTIME_DIR:?}
         export GREETER_READY="$run/greeter-ready"
         falls="$run/greeter-falls"
@@ -93,7 +93,7 @@
 
       config = {
         # the login screen's accent and red follow the theme (theme.jq); the greeter user reads this folder
-        theme.targets.greeter = { filter = ./theme.jq; file = "greeter.json"; path = "/var/lib/greeter/palette.json"; slots = [ "primary" "onPrimary" "bad" ]; };
+        theme.targets.greeter = { filter = ./theme.jq; file = "greeter.json"; path = "/var/lib/greeter/palette.json"; mode = "copy"; slots = [ "primary" "onPrimary" "bad" ]; };
         services.displayManager.ly.enable = false;
         services.greetd = {
           enable = true;

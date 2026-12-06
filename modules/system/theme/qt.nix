@@ -18,7 +18,7 @@
         Fonts = { general = "Inter,11,-1,5,50,0,0,0,0,0"; fixed = "JetBrains Mono,10,-1,5,50,0,0,0,0,0"; };
       });
       island = pkgs.runCommand "kvantum-island" { } ''
-        install -D ${config.theme.default}/share/theme/kvantum.kvconfig $out/share/Kvantum/Island/Island.kvconfig
+        install -D ${config.theme.default}/share/theme/default/kvantum.kvconfig $out/share/Kvantum/Island/Island.kvconfig
       '';
     in
     {
@@ -27,6 +27,7 @@
         filter = ./kvantum.jq;
         file = "kvantum.kvconfig";
         path = "~/.config/Kvantum/Island/Island.kvconfig";
+        mode = "copy";   # unverified that Kvantum follows a link (docs/adr/0003)
         slots = [
           "window.color" "base.color" "alt.base.color" "button.color" "light.color" "mid.light.color"
           "dark.color" "mid.color" "highlight.color" "inactive.highlight.color" "text.color"

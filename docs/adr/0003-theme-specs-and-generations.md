@@ -19,6 +19,8 @@ Activation becomes a **Generation**: every target rendered into one immutable fo
 
 - Filters take `$tweaks` (always passed, `{}` when none) and read every setting through `c::slot`; with no tweaks their output is byte-identical to before (`tests/theme/regress.sh`).
 - Every target declares its `slots`; a tweak for an undeclared one is a warning at evaluation and at switch, not a failure.
+- A generation is named by the first 16 hex digits of a SHA-256 over the resolved spec (keys sorted) and the target list (each filter's store path, so a changed filter is a new generation); re-applying a theme reuses its folder. `theme gc`, run after every switch, keeps `current`, `previous` and the `theme.keep` (default 5) most recently used others.
+- Targets reach their app by `mode`. `link`: kitty includes `current/kitty.conf` itself; Hyprland and GTK read a path tmpfiles links into `current` (`L+`), and tmpfiles seed `current` with the build's default only when it is missing, so a fresh home is themed and nothing dangles. `copy`, on every switch: nvim (the nvim repo's watcher reacts to `nvim.lua` itself changing, not to `current` being swapped), VS Code (`_watch` watches the file, not what a link points at), Kvantum (not verified to follow a link), and the greeter (another user, who can't read the home folder).
 - `resolve.jq` is a jq program, not a module: jq 1.8 fails to compile it (an assertion in compile.c) when imported from another file.
 - User themes live in `~/.local/share/theme/themes/` (the person's data; ADR 0001 keeps `~/.config` ours-free).
 - The island can only take preset names over IPC: `theme set` of any other theme renders it without the island, whose own colours then stay as they were, until the island gains a palette IPC (`docs/patches/`).

@@ -9,7 +9,9 @@
     theme.targets.nvim = {
       filter = ./theme.jq;
       file = "nvim.lua";
-      seed = true;
+      # where the nvim repo looks; a copy, because its watcher reacts to nvim.lua itself changing
+      path = "~/.local/state/theme/nvim.lua";
+      mode = "copy";
       # the roles it writes, and the 16 terminal colours tokyonight takes magenta and cyan from
       slots = [ "surface" "container" "high" "highest" "primary" "onPrimary" "secondary" "onSecondary" "text" "dim"
         "outline" "good" "warn" "bad" ] ++ map (i: "ansi${toString i}") (lib.range 0 15);

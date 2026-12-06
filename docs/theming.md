@@ -15,6 +15,7 @@ theme set nord             # switch (the island takes presets and hands every ap
 theme show nord            # what nord resolves to: its palette and every app's tweaks
 theme slots kitty          # what a theme may tweak in kitty
 theme validate             # resolve and render every theme without switching
+theme back                 # the theme before this one
 theme reset                # back to the build's default
 ```
 

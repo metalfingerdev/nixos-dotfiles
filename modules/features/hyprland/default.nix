@@ -61,7 +61,7 @@
       theme.targets.hyprland = {
         filter = ./theme.jq;
         file = "hyprland.lua";
-        seed = true;
+        path = "~/.local/state/theme/hyprland.lua";   # where the hypr repo looks
         reload = "hyprctl reload";
         slots = [ "active_border" "inactive_border" ];
       };

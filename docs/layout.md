@@ -138,8 +138,10 @@ merge into its module (see `modules/hosts/omen/`).
    file out, helpers from `system/theme/jq/colour.jq`) that reads every setting through
    `c::slot($tweaks; "<slot>"; <default>)`, and `theme.targets.<n> = { filter = ./theme.jq; file = "<n>.conf";
    reload = "..."; slots = [ ... ]; }` listing those slot names, importing `self.modules.nixos.theming`. Its
-   wrapper includes `${config.theme.default}/share/theme/<file>` and then the live file; an app that reads
-   only one path takes `path` and `seed = true` instead. `tests/theme/regress.sh` checks a filter renders
+   wrapper includes `${config.theme.default}/share/theme/default/<file>`, then
+   `~/.local/state/theme/current/<file>`; an app that reads one fixed path sets `path`, which tmpfiles link into
+   `current` (`mode = "link"`), or which `theme` copies into on every switch (`mode = "copy"`, for an app that
+   can't follow a link). `tests/theme/regress.sh` checks a filter renders
    exactly what it did before when nothing tweaks it.
 
 2. `git add` the new folder. A flake can't see untracked files.

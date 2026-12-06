@@ -33,12 +33,11 @@
     in
     {
       imports = [ self.modules.nixos.theming ];
-      theme.targets.gtk3 = { filter = ./gtk3.jq; file = "gtk3.css"; path = "~/.config/gtk-3.0/gtk.css"; seed = true; slots = adw; };
+      theme.targets.gtk3 = { filter = ./gtk3.jq; file = "gtk3.css"; path = "~/.config/gtk-3.0/gtk.css"; slots = adw; };
       theme.targets.gtk4 = {
         filter = ./gtk4.jq;
         file = "gtk4.css";
         path = "~/.config/gtk-4.0/gtk.css";
-        seed = true;
         slots = adw;
         reload = "${pkgs.dconf}/bin/dconf write /org/gnome/desktop/interface/color-scheme \"'$(${scheme})'\"";
       };
