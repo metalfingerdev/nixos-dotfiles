@@ -93,7 +93,7 @@
 
       config = {
         # the login screen's accent and red follow the theme (theme.jq); the greeter user reads this folder
-        theme.targets.greeter = { filter = ./theme.jq; file = "greeter.json"; path = "/var/lib/greeter/palette.json"; };
+        theme.targets.greeter = { filter = ./theme.jq; file = "greeter.json"; path = "/var/lib/greeter/palette.json"; slots = [ "primary" "onPrimary" "bad" ]; };
         services.displayManager.ly.enable = false;
         services.greetd = {
           enable = true;
