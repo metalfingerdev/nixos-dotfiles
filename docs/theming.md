@@ -51,10 +51,9 @@ tweak is part of the build (then `theme tweak --clear`).
 
 ## The boot splash
 
-`theme.boot.splash = true;` in a host (omen has it) shows the NixOS snowflake in the default theme's accent,
-breathing on its background, while the machine starts, and keeps the kernel's and systemd's text off the
-screen. It is built into the boot image, so it follows `theme.palette`, not a live switch. A theme can set
-its own with the `boot` target (`background`, `accent`, `text`, `logo`: a picture of the theme's folder).
+`theme.boot.splash = true;` in a host (omen has it) shows the NixOS snowflake in its own blues, breathing on
+black, while the machine starts, and keeps the kernel's and systemd's text off the screen. It doesn't follow
+the themes: it is built into the boot image, which a live switch can't reach, so it stays neutral.
 
 ## Using it
 

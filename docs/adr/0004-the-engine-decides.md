@@ -38,6 +38,6 @@ active theme (its look stays), kept as its `roles` with their `source`.
   is in `status.json` (`theme status`), a failure also in the journal (`journalctl -t theme`).
 - The build's fixed settings (`/etc` GTK settings, the system dconf database, the cursor variables) come from
   the default theme's own desktop look.
-- A boot splash (`theme.boot.splash`) is built from the default generation's `boot.json`: the boot image
-  follows `theme.palette`, never a live switch.
+- The boot splash (`theme.boot.splash`) is neutral (the NixOS snowflake on black), not themed: the boot image
+  can't follow a live switch.
 - Contrast and role overrides made in the island are part of the theme's colours now, so they are per theme.

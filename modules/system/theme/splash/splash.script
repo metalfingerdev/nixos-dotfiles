@@ -1,5 +1,5 @@
-# The boot splash: the logo on the theme's background, breathing slowly; a disk password asked under it in
-# the theme's colours; messages beneath. @BG@ @ACCENT@ @TEXT@ are "r, g, b" (0..1), set by splash.nix.
+# The boot splash: the logo on its background, breathing slowly; a disk password asked under it; messages
+# beneath. @BG@ @ACCENT@ @TEXT@ are "r, g, b" (0..1), set by splash.nix.
 Window.SetBackgroundTopColor(@BG@);
 Window.SetBackgroundBottomColor(@BG@);
 
