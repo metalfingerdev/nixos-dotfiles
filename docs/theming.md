@@ -7,6 +7,23 @@ VS Code, the login screen) takes its colours from one theme. The island picks it
 or your wallpaper); `theme` does the same from a terminal. How it works: [ADR 0002](adr/0002-theming.md),
 [ADR 0003](adr/0003-theme-specs-and-generations.md).
 
+## The looks
+
+| Theme | What it is |
+|-------|------------|
+| `mocha` (default) | voidarc's catppuccin mocha (mauve): catppuccin GTK, Papirus, Bibata, FiraMono, a see-through kitty, the NixOS mocha wallpaper |
+| `marin` | the teal island look this desktop started with: adw-gtk3, macOS cursor, Inter, liquid glass, the Marin pictures |
+| `colorshift` | diinki's retro-futurism: diinki-retro-dark GTK, Maple Mono, square and flat, lilac and beige |
+| `aero` | diinki's Frutiger Aero: diinki-aero GTK, Crystal Remix icons, glossy glass, light blue |
+| `retro` | diinki's linux-retroism: Classic Platinum GTK, Retroism icons, Charcoal and Monaco, square, a dark terminal |
+
+A theme changes more than colours: every target has slots for its look too (Hyprland's rounding, gaps and
+shadow, kitty's font and opacity, the island's shape, glass and fonts, the desktop's GTK theme, icons, cursor
+and fonts, the wallpaper). `theme slots <target>` lists them with their kind (colour, number or text). The
+looks are defined in `modules/system/theme/looks.nix`; their GTK themes, icons, fonts and wallpapers come from
+the `themes` repo (config/themes). A theme's wallpaper is set when you switch to it, not every login, so a
+wallpaper you pick afterwards stays.
+
 ## Using it
 
 ```sh

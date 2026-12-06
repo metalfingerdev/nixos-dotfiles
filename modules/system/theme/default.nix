@@ -5,6 +5,7 @@
   # repo (fastfetch's logo is in assets/ here).
   flake.modules.nixos.theme.imports = with self.modules.nixos; [
     theming
+    looks
     cursor
     gtk
     qt

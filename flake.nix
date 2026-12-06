@@ -14,6 +14,7 @@
     yazi            = { url = "github:metalfingerdev/yazi"; inputs.nixpkgs.follows = "nixpkgs"; };
     nilo-agent      = { url = "github:metalfingerdev/nilo-agent"; inputs.nixpkgs.follows = "nixpkgs"; };
     kitty           = { url = "github:metalfingerdev/kitty"; flake = false; };                            # plain files, no flake
+    themes          = { url = "github:metalfingerdev/themes"; inputs.nixpkgs.follows = "nixpkgs"; };          # the looks' GTK themes, icons, fonts, wallpapers
     wrappers        = { url = "github:BirdeeHub/nix-wrapper-modules"; inputs.nixpkgs.follows = "nixpkgs"; }; # apps wrapped with their config
   };
 
