@@ -20,4 +20,6 @@ import "colour" as c;
     ["inactive_tab_background", $p.container] ]
   + (c::ansi | to_entries | map(["color\(.key)", .value]))
 | map("\(.[0]) \(c::slot($tweaks; .[0]; .[1]))")
+  # the font and opacity are kitty's own unless a theme sets them
+  + [ $tweaks | to_entries[] | select(.key | IN("font_family", "font_size", "background_opacity")) | "\(.key) \(.value)" ]
 | join("\n")

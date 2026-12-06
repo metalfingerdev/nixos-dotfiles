@@ -63,7 +63,11 @@
         file = "hyprland.lua";
         path = "~/.local/state/theme/hyprland.lua";   # where the hypr repo looks
         reload = "hyprctl reload";
-        slots = [ "active_border" "inactive_border" ];
+        slots = {
+          active_border = "colour"; inactive_border = "colour"; rounding = "number"; gaps_in = "number";
+          gaps_out = "number"; border_size = "number"; shadow_range = "number"; shadow_power = "number";
+          shadow_alpha = "number";
+        };
       };
       programs.hyprland = {
         enable = true;

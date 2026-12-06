@@ -10,11 +10,12 @@
       filter = ./theme.jq;
       file = "kitty.conf";
       reload = "pkill -USR1 -x '\\.kitty-wrapped|kitty'";
-      slots = [
+      slots = lib.genAttrs ([
         "foreground" "background" "selection_foreground" "selection_background" "cursor" "cursor_text_color"
         "url_color" "active_border_color" "inactive_border_color" "bell_border_color" "tab_bar_background"
         "active_tab_foreground" "active_tab_background" "inactive_tab_foreground" "inactive_tab_background"
-      ] ++ map (i: "color${toString i}") (lib.range 0 15);
+      ] ++ map (i: "color${toString i}") (lib.range 0 15)) (_: "colour")
+        // { font_family = "text"; font_size = "number"; background_opacity = "number"; };
     };
     environment.systemPackages = [
       (inputs.wrappers.wrappers.kitty.wrap {

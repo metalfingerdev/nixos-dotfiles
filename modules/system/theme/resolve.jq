@@ -20,15 +20,15 @@ def chain($themes; $name): _chain($themes; $name; $name; []);
 # sent any (the island may have adjusted contrast), else its preset's; then each theme's role overrides
 # base to leaf; then every tweak against the final palette, merged leaf-wins. No name, or one no theme
 # has: the `_generated` theme's tweaks, if there is one.
-# One tweak, checked against its slot's type ($type: "colour", "number", "text", or null for an undeclared
+# One tweak, checked against its slot's kind ($kind: "colour", "number", "text", or null for an undeclared
 # slot, which passes through unchecked; `theme-engine check` warns about it).
-def typed($type; $palette; $where):
-  if $type == "number" then
+def typed($kind; $palette; $where):   # not $type: that would also define a filter `type`, hiding jq's
+  if $kind == "number" then
     (if type == "number" then . elif type == "string" and (tonumber? // null) != null then tonumber
      else error("\($where): \(tojson) is not a number") end)
-  elif $type == "text" then
+  elif $kind == "text" then
     (if type == "string" then . else error("\($where): \(tojson) is not text") end)
-  elif $type == "colour" then value($palette; $where)
+  elif $kind == "colour" then value($palette; $where)
   else . end;
 
 def resolve($themes; $payload): resolve($themes; $payload; {});

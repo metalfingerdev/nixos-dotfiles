@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 {
   flake.modules.nixos.quickshell = { config, lib, pkgs, ... }:
     let
@@ -9,6 +9,23 @@
       assets = "/run/current-system/sw/share/island/assets";
     in
     {
+      imports = [ self.modules.nixos.theming ];
+      # The island's look follows the theme (theme.jq): its shape, glass and fonts, merged into the settings
+      # it watches; the island takes the palette itself.
+      theme.targets.island = {
+        filter = ./theme.jq;
+        file = "island.json";
+        slots = {
+          style = "text"; roundness = "number"; opacity = "number"; surfaceAlpha = "number"; shadow = "number";
+          font = "text"; mono = "text"; liquidGlass = "text"; glassPreset = "text"; windowBlur = "number";
+          islandBlur = "number"; activeOpacity = "number"; inactiveOpacity = "number";
+        };
+        reload = let jq = "${pkgs.jq}/bin/jq"; in ''
+          f=''${XDG_CONFIG_HOME:-$HOME/.config}/island/settings.json; t=''${XDG_STATE_HOME:-$HOME/.local/state}/theme/current/island.json
+          mkdir -p "$(dirname "$f")"; [ -s "$f" ] || echo '{}' > "$f"
+          ${jq} -s '.[0] * .[1]' "$f" "$t" > "$f.tmp" && mv "$f.tmp" "$f"
+        '';
+      };
       environment.systemPackages = [ quickshell ];
       environment.pathsToLink = [ "/share/island" ];          # not linked into the system profile otherwise
       environment.sessionVariables.ISLAND_ASSETS = assets;    # for a qs started by hand
