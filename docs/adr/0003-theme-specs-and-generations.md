@@ -1,5 +1,7 @@
 # Theme specs and generations
 
+Who decides the theme, and where the island's look, pictures and wallpaper live: superseded by [ADR 0004](0004-the-engine-decides.md).
+
 [ADR 0002](0002-theming.md) made every app's colours come from one palette, rendered at run time by the same jq filters the build uses. Three things were missing: a theme could not be fine-tuned for one app without changing that app for every theme; the engine never knew which theme was active, because the island sent bare roles (no name, no label), so a per-theme tweak could only be matched at build time; and applying a theme replaced each file atomically but not the set, so a failure midway left apps on different themes.
 
 A **Theme** is now a spec: a **Palette** plus role overrides plus **Tweaks** (one value for one **Slot** of one **Theme target**), optionally extending another theme. Three levels of tuning follow: change a role and every app follows; tweak one app; tweak one slot. A tweak's value is `#rrggbb`, `@role` (so it still follows the theme) or `mix(a,b,t)`, and nothing else.

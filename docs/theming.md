@@ -2,10 +2,11 @@
 
 [Docs](README.md)
 
-Every themed app (kitty and the terminal tools that use its colours, Hyprland's borders, Neovim, GTK, Qt,
-VS Code, the login screen) takes its colours from one theme. The island picks it live (a preset, its accent
-or your wallpaper); `theme` does the same from a terminal. How it works: [ADR 0002](adr/0002-theming.md),
-[ADR 0003](adr/0003-theme-specs-and-generations.md).
+Every themed app (kitty and the terminal tools that use its colours, Hyprland, Neovim, GTK, Qt, VS Code, the
+island, the lock and login screens, the wallpaper, the boot splash) takes its colours and look from one theme.
+The `theme` command decides which; the island's picker runs it, and shows what it applied. How it works:
+[ADR 0002](adr/0002-theming.md), [ADR 0003](adr/0003-theme-specs-and-generations.md),
+[ADR 0004](adr/0004-the-engine-decides.md).
 
 ## The looks
 
@@ -19,23 +20,55 @@ or your wallpaper); `theme` does the same from a terminal. How it works: [ADR 00
 
 A theme changes more than colours: every target has slots for its look too (Hyprland's rounding, gaps and
 shadow, kitty's font and opacity, the island's shape, glass and fonts, the desktop's GTK theme, icons, cursor
-and fonts, the wallpaper). `theme slots <target>` lists them with their kind (colour, number or text). The
-looks are defined in `modules/system/theme/looks.nix`; their GTK themes, icons, fonts and wallpapers come from
-the `themes` repo (config/themes). A theme's wallpaper, lock screen, login screen and profile picture (any of PNG, JPEG, WebP, GIF, AVIF,
-HEIC) and fastfetch's logo come with it; the pictures are set when you switch to the theme, not every
-login, so one you pick afterwards in the island stays. The looks' wallpapers show in the island's picker.
+and fonts, the wallpaper). `theme slots <target>` lists them with their kind (colour, number or text). Every
+theme is a folder in the `themes` repo (config/themes): `themes/<name>/theme.json` (its palette, the look of
+every app, what it needs from nixpkgs) beside its own pictures; `modules/system/theme/looks.nix` installs what
+they all need. A theme's wallpaper, lock screen, login screen and profile picture (any of PNG, JPEG, WebP,
+GIF, AVIF, HEIC) and fastfetch's logo come with it; a lock picture it doesn't name is its wallpaper. The
+themes' wallpapers show in the island's picker.
+
+What a theme doesn't set stays yours: the island's settings it leaves alone (say its shape) are the ones in
+`~/.config/island/settings.json`, whatever the theme.
+
+## Changing a theme in the island
+
+A change you make in the island to something the theme sets (a colour from your accent or the wallpaper,
+contrast, a role, the island's roundness or glass, the wallpaper, a picture) shows on the island at once,
+and after a pause becomes that theme's **tweak**: every app follows, and the theme keeps it. Switch away and
+back and it's still there; another theme keeps its own. Tweaks are files in `~/.local/share/theme/tweaks/`,
+laid over the theme:
+
+```sh
+theme tweak '{"apps": {"kitty": {"background_opacity": 0.8}}}'   # the current theme's
+theme tweak '{"apps": {"kitty": {"background_opacity": null}}}'  # null takes one away
+theme tweak --clear [<theme>]                                     # all of them
+theme export [<theme>]                                            # as Nix, for your user module
+```
+
+`theme export` prints a `theme.themes.<name> = { ... };` line: paste it into `modules/users/<you>/` and the
+tweak is part of the build (then `theme tweak --clear`).
+
+## The boot splash
+
+`theme.boot.splash = true;` in a host (omen has it) shows the NixOS snowflake in the default theme's accent,
+breathing on its background, while the machine starts, and keeps the kernel's and systemd's text off the
+screen. It is built into the boot image, so it follows `theme.palette`, not a live switch. A theme can set
+its own with the `boot` target (`background`, `accent`, `text`, `logo`: a picture of the theme's folder).
 
 ## Using it
 
 ```sh
 theme list                 # the themes there are
-theme set nord             # switch (the island takes presets and hands every app the result)
+theme set nord             # switch (every app, the island included)
 theme show nord            # what nord resolves to: its palette and every app's tweaks
 theme slots kitty          # what a theme may tweak in kitty
 theme validate             # resolve and render every theme without switching
 theme back                 # the theme before this one
 theme reset                # back to the build's default
+theme status               # how the last switch went, app by app (failures are in journalctl -t theme)
 ```
+
+A switch reloads only the apps whose file changed.
 
 ## Tuning a theme: three levels
 
@@ -65,7 +98,7 @@ theme.themes.nord-soft = { label = "Nord, soft"; extends = "nord"; palette.bad =
 The build renders every theme through every app, so a bad value or a broken filter fails `rebuild`, not a
 switch. A tweak for a slot that doesn't exist is a warning.
 
-To tweak apps whatever the wallpaper or accent gives, name the theme `_generated`.
+`_generated` tweaks a palette sent without a theme's name (`theme apply`).
 
 ### Example: the same, as your own theme (no rebuild)
 
@@ -88,7 +121,4 @@ theme set nord-mine
 ```
 
 Your themes live in `~/.local/share/theme/themes/`, one file each; a file named after a shipped theme
-replaces it for you, and `_generated.json` tweaks whatever the island makes from an accent or the wallpaper.
-`theme list` marks yours. One limit for now: the island only takes the built-in presets, so after
-`theme set <your theme>` every app follows but the island keeps its own colours (and its next change of
-palette replaces yours) until it learns to take a whole palette (`docs/patches/`).
+replaces it for you. `theme list` marks yours, and the island lists them with the rest.

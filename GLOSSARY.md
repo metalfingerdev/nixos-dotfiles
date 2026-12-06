@@ -49,11 +49,11 @@ A named setting of one **Theme target** that a **Theme** may override (kitty's c
 _Avoid_: key, variable, option
 
 **Tweak**:
-One value for one **Slot** of one **Theme target**, within one **Theme**.
+One value for one **Slot** of one **Theme target**, within one **Theme**; a person's own, made in the island or with `theme tweak`, are laid over the theme (ADR 0004).
 _Avoid_: override (alone), patch
 
 **Producer**:
-Whatever decides the active **Theme** and hands it to the engine (the island, `theme set`, a person's file).
+Whatever asks the engine for a **Theme** or a **Tweak** (the island's picker, `theme set`, a person's file); the engine decides.
 _Avoid_: source, client
 
 **Consumer**:
