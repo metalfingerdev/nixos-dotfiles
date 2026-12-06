@@ -15,6 +15,13 @@
       user = lib.head users;
       # The session ly starts: Hyprland under UWSM. The text greeter's, and the island's default when the list below has it.
       sessionCommand = [ "uwsm" "start" "hyprland-uwsm.desktop" ];
+      # Every session the island greeter starts goes through this: when the greeter has faded out, the console
+      # under it would show the session's start-up messages (uwsm's) until Hyprland is up. Cleared, cursor
+      # hidden, and those messages in the journal (journalctl -b -t session) instead.
+      quiet = pkgs.writeShellScript "session" ''
+        printf '\033[2J\033[H\033[?25l'
+        exec ${config.systemd.package}/bin/systemd-cat -t session "$@"   # as uwsm's README starts it
+      '';
       # Every Wayland session the system installs (what ly lists), as [{ id, name, command }]: a desktop added
       # later shows up in the greeter with no edit here. Built, not evaluated from the files, so no import-from-derivation.
       sessions = pkgs.runCommand "greeter-sessions.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
@@ -22,7 +29,8 @@
           jq -n --arg id "$(basename "$f" .desktop)" \
                 --arg name "$(sed -n 's/^Name=//p' "$f" | head -1)" \
                 --arg exec "$(sed -n 's/^Exec=//p' "$f" | head -1)" \
-                '{ id: $id, name: $name, command: ($exec | split(" ") | map(select(. != ""))) }'
+                --arg quiet ${quiet} \
+                '{ id: $id, name: $name, command: ([$quiet] + ($exec | split(" ") | map(select(. != "")))) }'
         done | jq -s 'sort_by(.id)' > $out
       '';
 
@@ -40,7 +48,7 @@
         export GREETER_USER=${user}
         export GREETER_USERS='${builtins.toJSON users}'
         export GREETER_SESSIONS=${sessions}
-        export GREETER_SESSION='${builtins.toJSON sessionCommand}'
+        export GREETER_SESSION='${builtins.toJSON ([ "${quiet}" ] ++ sessionCommand)}'
         export GREETER_PALETTE=${config.theme.default}/share/theme/default/greeter.json
         run=''${XDG_RUNTIME_DIR:?}
         export GREETER_READY="$run/greeter-ready"

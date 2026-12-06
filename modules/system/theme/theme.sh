@@ -16,6 +16,11 @@ tweakdir=${THEME_TWEAKS:-${XDG_DATA_HOME:-$HOME/.local/share}/theme/tweaks}
 keep=${THEME_KEEP:-5}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+# one theme command at a time: the island may send a tweak while another switch runs (a wallpaper, then
+# the colours it brings), and tweaks are read, merged and written back
+mkdir -p "$state"
+exec 9> "$state/.lock"
+flock 9
 
 # The themes, in three layers, the last wins: the themes repo and theme.themes in Nix (both in
 # $THEME_THEMES); a person's own themes, <name>.json in $userdir, a whole theme each, shadowing a shipped one

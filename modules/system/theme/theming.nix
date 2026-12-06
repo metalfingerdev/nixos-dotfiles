@@ -64,7 +64,7 @@
       '';
       theme = pkgs.writeShellApplication {
         name = "theme";
-        runtimeInputs = with pkgs; [ jq coreutils procps systemd engine ];
+        runtimeInputs = with pkgs; [ jq coreutils procps systemd util-linux engine ];
         text = ''
           export THEME_TARGETS=''${THEME_TARGETS:-${targetsJson}} THEME_THEMES=''${THEME_THEMES:-${themesJson}}
           export THEME_DEFAULT=${rendered}/share/theme/default THEME_DEFAULT_NAME=${cfg.palette}
