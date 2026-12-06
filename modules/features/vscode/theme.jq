@@ -1,6 +1,6 @@
 import "colour" as c;
 # The "Island" colour theme for VS Code from a palette: the workbench from its surfaces, the terminal from
-# colour.jq's ansi, code from its roles.
+# colour.jq's ansi, code from its roles. Slots: every workbench colour key, and token.<kind> for code.
 . as $p
 | (c::ansi) as $a
 | ["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White"] as $n
@@ -32,15 +32,16 @@ import "colour" as c;
       "errorForeground": $p.bad, "editorError.foreground": $p.bad, "editorWarning.foreground": $p.warn,
       "gitDecoration.modifiedResourceForeground": $p.warn, "gitDecoration.untrackedResourceForeground": $p.good,
       "gitDecoration.deletedResourceForeground": $p.bad
-    } + (reduce range(0; 16) as $i ({}; . + { ("terminal.ansi" + (if $i >= 8 then "Bright" else "" end) + $n[$i % 8]): $a[$i] }))),
-    tokenColors: [
-      { scope: ["comment"], settings: { foreground: $p.outline, fontStyle: "italic" } },
-      { scope: ["keyword", "storage", "storage.type"], settings: { foreground: $a[5] } },
-      { scope: ["string"], settings: { foreground: $p.good } },
-      { scope: ["constant.numeric", "constant.language"], settings: { foreground: $p.warn } },
-      { scope: ["entity.name.function", "support.function"], settings: { foreground: $p.primary } },
-      { scope: ["entity.name.type", "entity.name.class", "support.type"], settings: { foreground: $a[6] } },
-      { scope: ["variable"], settings: { foreground: $p.text } },
-      { scope: ["invalid"], settings: { foreground: $p.bad } }
-    ]
+    } + (reduce range(0; 16) as $i ({}; . + { ("terminal.ansi" + (if $i >= 8 then "Bright" else "" end) + $n[$i % 8]): $a[$i] }))
+      | with_entries(.value = c::slot($tweaks; .key; .value))),   # a slot per workbench colour
+    tokenColors: ([
+      ["token.comment", { scope: ["comment"], settings: { foreground: $p.outline, fontStyle: "italic" } }],
+      ["token.keyword", { scope: ["keyword", "storage", "storage.type"], settings: { foreground: $a[5] } }],
+      ["token.string", { scope: ["string"], settings: { foreground: $p.good } }],
+      ["token.number", { scope: ["constant.numeric", "constant.language"], settings: { foreground: $p.warn } }],
+      ["token.function", { scope: ["entity.name.function", "support.function"], settings: { foreground: $p.primary } }],
+      ["token.type", { scope: ["entity.name.type", "entity.name.class", "support.type"], settings: { foreground: $a[6] } }],
+      ["token.variable", { scope: ["variable"], settings: { foreground: $p.text } }],
+      ["token.invalid", { scope: ["invalid"], settings: { foreground: $p.bad } }]
+    ] | map(.[0] as $s | .[1] | .settings.foreground = c::slot($tweaks; $s; .settings.foreground)))
   }

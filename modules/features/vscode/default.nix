@@ -41,6 +41,29 @@
         filter = ./theme.jq;
         file = "vscode.json";
         path = "~/.vscode/extensions/${ext}/themes/island.json";
+        # every workbench colour it sets, and a token.<kind> per group of code
+        slots = [
+          "editor.background" "editor.foreground" "editorLineNumber.foreground"
+          "editorLineNumber.activeForeground" "editor.selectionBackground"
+          "editor.lineHighlightBackground" "editorCursor.foreground" "editorWidget.background"
+          "activityBar.background" "activityBar.foreground" "activityBar.inactiveForeground"
+          "activityBarBadge.background" "activityBarBadge.foreground" "sideBar.background"
+          "sideBar.foreground" "sideBarSectionHeader.background" "titleBar.activeBackground"
+          "titleBar.activeForeground" "titleBar.inactiveBackground" "statusBar.background"
+          "statusBar.foreground" "statusBar.noFolderBackground" "tab.activeBackground"
+          "tab.inactiveBackground" "tab.activeForeground" "tab.inactiveForeground"
+          "editorGroupHeader.tabsBackground" "panel.background" "panel.border" "terminal.background"
+          "terminal.foreground" "focusBorder" "button.background" "button.foreground" "input.background"
+          "input.foreground" "dropdown.background" "list.activeSelectionBackground" "list.hoverBackground"
+          "list.inactiveSelectionBackground" "badge.background" "badge.foreground" "textLink.foreground"
+          "errorForeground" "editorError.foreground" "editorWarning.foreground"
+          "gitDecoration.modifiedResourceForeground" "gitDecoration.untrackedResourceForeground"
+          "gitDecoration.deletedResourceForeground" "terminal.ansiBlack" "terminal.ansiRed"
+          "terminal.ansiGreen" "terminal.ansiYellow" "terminal.ansiBlue" "terminal.ansiMagenta"
+          "terminal.ansiCyan" "terminal.ansiWhite" "terminal.ansiBrightBlack" "terminal.ansiBrightRed"
+          "terminal.ansiBrightGreen" "terminal.ansiBrightYellow" "terminal.ansiBrightBlue"
+          "terminal.ansiBrightMagenta" "terminal.ansiBrightCyan" "terminal.ansiBrightWhite"
+        ] ++ map (k: "token.${k}") [ "comment" "keyword" "string" "number" "function" "type" "variable" "invalid" ];
         prepare = "[ -e \"$HOME/.vscode/extensions/${ext}/package.json\" ] || code --install-extension ${vsix}";
       };
 
