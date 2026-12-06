@@ -50,6 +50,12 @@
         export GREETER_SESSIONS=${sessions}
         export GREETER_SESSION='${builtins.toJSON ([ "${quiet}" ] ++ sessionCommand)}'
         export GREETER_PALETTE=${config.theme.default}/share/theme/default/greeter.json
+        # the theme's cursor, as the desktop has it (the desktop target copies its settings here; the build's
+        # default until the first switch): cage and the greeter draw it
+        look=/var/lib/greeter/desktop.json
+        [ -r "$look" ] || look=${config.theme.default}/share/theme/default/desktop.json
+        XCURSOR_THEME=$(${pkgs.jq}/bin/jq -r .cursor "$look") XCURSOR_SIZE=$(${pkgs.jq}/bin/jq -r .cursorSize "$look")
+        export XCURSOR_THEME XCURSOR_SIZE XCURSOR_PATH=/run/current-system/sw/share/icons
         run=''${XDG_RUNTIME_DIR:?}
         export GREETER_READY="$run/greeter-ready"
         falls="$run/greeter-falls"
@@ -114,6 +120,9 @@
 
       config = {
         # the login screen's accent and red follow the theme (theme.jq); the greeter user reads this folder
+        # the desktop's settings (its cursor) where the greeter user can read them, copied on every switch; the
+        # desktop's own reload still reads them from the current generation
+        theme.targets.desktop = { path = "/var/lib/greeter/desktop.json"; mode = "copy"; };
         theme.targets.greeter = { filter = ./theme.jq; file = "greeter.json"; path = "/var/lib/greeter/palette.json"; mode = "copy"; slots = [ "primary" "onPrimary" "bad" ]; };
         services.displayManager.ly.enable = false;
         # NixOS makes greetd Type=idle, held back until boot's other jobs settle (up to 5 s here: the network),
