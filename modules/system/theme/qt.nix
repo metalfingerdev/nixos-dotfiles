@@ -27,6 +27,12 @@
         filter = ./kvantum.jq;
         file = "kvantum.kvconfig";
         path = "~/.config/Kvantum/Island/Island.kvconfig";
+        slots = [
+          "window.color" "base.color" "alt.base.color" "button.color" "light.color" "mid.light.color"
+          "dark.color" "mid.color" "highlight.color" "inactive.highlight.color" "text.color"
+          "window.text.color" "button.text.color" "disabled.text.color" "tooltip.base.color"
+          "tooltip.text.color" "highlight.text.color" "link.color" "link.visited.color"
+        ];
       };
       qt = {
         enable = true;
