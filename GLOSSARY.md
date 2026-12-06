@@ -36,6 +36,34 @@ _Avoid_: rice, theme (alone)
 A set of named colour roles (surface, primary, text, bad...) and whether it is dark; the presets have names, the island also makes them from an accent or the wallpaper.
 _Avoid_: colour scheme, theme (alone)
 
+**Role**:
+A named colour of a **Palette** (surface, primary, bad...), which every **Theme target** draws from.
+_Avoid_: colour variable, token
+
+**Theme**:
+A **Palette** plus role overrides and **Tweaks**, optionally extending another theme; the presets are themes too.
+_Avoid_: scheme, rice, skin
+
+**Slot**:
+A named setting of one **Theme target** that a **Theme** may override (kitty's color1, Hyprland's active_border).
+_Avoid_: key, variable, option
+
+**Tweak**:
+One value for one **Slot** of one **Theme target**, within one **Theme**.
+_Avoid_: override (alone), patch
+
+**Producer**:
+Whatever decides the active **Theme** and hands it to the engine (the island, `theme set`, a person's file).
+_Avoid_: source, client
+
+**Consumer**:
+A **Theme target** seen from the engine: what it renders, where the app reads it, how it reloads.
+_Avoid_: plugin, hook
+
+**Generation**:
+One complete, immutable rendering of every **Theme target** for one resolved **Theme**; switching activates one.
+_Avoid_: snapshot, build, version
+
 **Theme target**:
 A **Feature**'s share of the theme: how a **Palette** becomes the colour file its app reads, where the app reads it, and how a running app takes a new one.
 _Avoid_: template, theme hook

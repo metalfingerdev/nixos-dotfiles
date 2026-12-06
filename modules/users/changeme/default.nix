@@ -20,5 +20,7 @@ in
     # programs.git.config.user = { name = "Your Name"; email = "you@example.com"; };
     # Cloned somewhere other than ~/nixos-dotfiles:
     # environment.sessionVariables.NIXOS_FLAKE = "/path/to/checkout";
+    # Your own tweaks to a theme (docs/theming.md), e.g. kitty's red on Nord:
+    # theme.themes.nord.apps.kitty.color1 = "#ff5555";
   };
 }

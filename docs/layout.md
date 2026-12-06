@@ -133,11 +133,14 @@ merge into its module (see `modules/hosts/omen/`).
    `systemd.user.services` entry (`awww`). A file an app only reads from the home folder is a
    `systemd.user.tmpfiles.rules` link, and only then (the three there are, in ADR 0001).
 
-   An app with colours gets a theme target beside it ([ADR 0002](adr/0002-theming.md)): a `theme.jq`
-   (palette JSON in, the app's colour file out, helpers from `system/theme/jq/colour.jq`) and
-   `theme.targets.<n> = { filter = ./theme.jq; file = "<n>.conf"; reload = "..."; }`, importing
-   `self.modules.nixos.theming`. Its wrapper includes `${config.theme.default}/share/theme/<file>` and then
-   the live file; an app that reads only one path takes `path` and `seed = true` instead.
+   An app with colours gets a theme target beside it ([ADR 0002](adr/0002-theming.md),
+   [0003](adr/0003-theme-specs-and-generations.md)): a `theme.jq` (palette JSON in as `.`, the app's colour
+   file out, helpers from `system/theme/jq/colour.jq`) that reads every setting through
+   `c::slot($tweaks; "<slot>"; <default>)`, and `theme.targets.<n> = { filter = ./theme.jq; file = "<n>.conf";
+   reload = "..."; slots = [ ... ]; }` listing those slot names, importing `self.modules.nixos.theming`. Its
+   wrapper includes `${config.theme.default}/share/theme/<file>` and then the live file; an app that reads
+   only one path takes `path` and `seed = true` instead. `tests/theme/regress.sh` checks a filter renders
+   exactly what it did before when nothing tweaks it.
 
 2. `git add` the new folder. A flake can't see untracked files.
 3. Add the name to a bundle in `modules/bundles/` (or to `system/desktop` if it's part of the desktop),

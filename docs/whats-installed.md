@@ -95,7 +95,7 @@ How the desktop pieces work together: [The desktop](desktop.md).
 
 | Module | File | What it sets |
 |--------|------|--------------|
-| `theming` | `theming.nix` | The theme engine: `theme.palette` (default `teal`, from the quickshell repo's `palettes.json`), the targets features declare, their colours rendered with the default at build time, and the `theme` command: `theme set nord`, `theme set -` (a palette on stdin), `theme reset`, `theme get`, `theme list`. The island hands it every palette it picks, from a preset, its accent or the wallpaper |
+| `theming` | `theming.nix` | The theme engine ([Theming](theming.md)): `theme.palette` (default `teal`, from the quickshell repo's `palettes.json`), `theme.themes` (presets tuned, or new themes: a palette plus per-app tweaks), the targets features declare with their slots, every theme rendered through every target at build time, and the `theme` command: `set`, `apply`, `show`, `slots`, `validate`, `list [--json]`, `get`, `reset`. The island hands it every palette it picks, from a preset, its accent or the wallpaper |
 | `cursor` | `cursor.nix` | The macOS cursor, 24 px, for GTK, X11 apps and Hyprland (hyprcursor) |
 | `gtk` | `gtk.nix` | GTK 3 through adw-gtk3 and GTK 4/libadwaita in the theme's colours (`gtk.css` targets, dark/light live), the Adwaita icon theme |
 | `qt` | `qt.nix` | Qt through qt6ct and the Kvantum theme "Island" in the theme's colours |

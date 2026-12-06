@@ -1,0 +1,49 @@
+# Theming
+
+[Docs](README.md)
+
+Every themed app (kitty and the terminal tools that use its colours, Hyprland's borders, Neovim, GTK, Qt,
+VS Code, the login screen) takes its colours from one theme. The island picks it live (a preset, its accent
+or your wallpaper); `theme` does the same from a terminal. How it works: [ADR 0002](adr/0002-theming.md),
+[ADR 0003](adr/0003-theme-specs-and-generations.md).
+
+## Using it
+
+```sh
+theme list                 # the themes there are
+theme set nord             # switch (the island takes presets and hands every app the result)
+theme show nord            # what nord resolves to: its palette and every app's tweaks
+theme slots kitty          # what a theme may tweak in kitty
+theme validate             # resolve and render every theme without switching
+theme reset                # back to the build's default
+```
+
+## Tuning a theme: three levels
+
+A theme is a palette plus tweaks. Values are `#rrggbb`, `@role` (one of the palette's roles, so the tweak
+still follows the theme) or `mix(a,b,t)` (t from 0 to 1, a and b any such value).
+
+1. **A role**, and every app follows: `palette.bad = "#bf616a"`.
+2. **One app**: tweak only kitty, leaving Neovim and GTK alone.
+3. **One slot of one app**: kitty's `color1`, Hyprland's `active_border` (`theme slots` lists them all).
+
+### Example: kitty's red on Nord, in Nix
+
+In your user module (`modules/users/<you>/`), not a shared one:
+
+```nix
+theme.themes.nord.apps.kitty.color1 = "#ff5555";
+theme.themes.nord.apps.kitty.cursor = "@warn";               # follows Nord's warn
+theme.themes.nord.apps.kitty.color8 = "mix(@surface,@text,0.35)";
+```
+
+A name that is a preset tunes the preset; a new name makes a new theme:
+
+```nix
+theme.themes.nord-soft = { label = "Nord, soft"; extends = "nord"; palette.bad = "mix(@bad,#ffffff,0.2)"; };
+```
+
+The build renders every theme through every app, so a bad value or a broken filter fails `rebuild`, not a
+switch. A tweak for a slot that doesn't exist is a warning.
+
+To tweak apps whatever the wallpaper or accent gives, name the theme `_generated`.

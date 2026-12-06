@@ -12,4 +12,5 @@ Every themed app gets its colours from one palette (the island's roles; presets 
 
 - Terminal tools have no filter of their own: kitty's 16 colours come from the palette, and fastfetch, bat (`ansi`), zsh, btop (TTY) and the oh-my-posh prompt draw with ANSI names, so they follow live.
 - More files of ours in the home folder, all written or linked by `theme` because that is the only place the app reads: `~/.config/gtk-{3,4}.0/gtk.css`, `~/.config/Kvantum/Island/`, VS Code's `local.island-theme` extension, and `~/.local/state/theme/`.
+- [ADR 0003](0003-theme-specs-and-generations.md) builds on this: a theme is now a palette plus per-app tweaks, the engine knows which theme is active, and a switch activates a fully rendered generation instead of writing files in place.
 - GTK and Qt apps take new colours at their next start (libadwaita switches dark and light live); kitty, Hyprland, nvim, VS Code and the island change at once.
