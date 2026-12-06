@@ -20,15 +20,26 @@
         };
       };
       scheme = "${pkgs.jq}/bin/jq -r 'if .dark then \"prefer-dark\" else \"prefer-light\" end' \"\${XDG_STATE_HOME:-$HOME/.local/state}/theme/palette.json\"";
+      # libadwaita's colour names (colour.jq's adw), each a slot of both GTK targets
+      adw = [
+        "window_bg_color" "window_fg_color" "view_bg_color" "view_fg_color" "headerbar_bg_color"
+        "headerbar_fg_color" "headerbar_border_color" "headerbar_backdrop_color" "sidebar_bg_color"
+        "sidebar_fg_color" "card_bg_color" "card_fg_color" "popover_bg_color" "popover_fg_color"
+        "dialog_bg_color" "dialog_fg_color" "accent_bg_color" "accent_fg_color" "accent_color"
+        "destructive_bg_color" "destructive_fg_color" "destructive_color" "success_bg_color"
+        "success_fg_color" "success_color" "warning_bg_color" "warning_fg_color" "warning_color"
+        "error_bg_color" "error_fg_color" "error_color"
+      ];
     in
     {
       imports = [ self.modules.nixos.theming ];
-      theme.targets.gtk3 = { filter = ./gtk3.jq; file = "gtk3.css"; path = "~/.config/gtk-3.0/gtk.css"; seed = true; };
+      theme.targets.gtk3 = { filter = ./gtk3.jq; file = "gtk3.css"; path = "~/.config/gtk-3.0/gtk.css"; seed = true; slots = adw; };
       theme.targets.gtk4 = {
         filter = ./gtk4.jq;
         file = "gtk4.css";
         path = "~/.config/gtk-4.0/gtk.css";
         seed = true;
+        slots = adw;
         reload = "${pkgs.dconf}/bin/dconf write /org/gnome/desktop/interface/color-scheme \"'$(${scheme})'\"";
       };
 
