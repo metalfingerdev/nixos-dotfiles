@@ -3,8 +3,8 @@
   # The boot splash (theme.boot.splash, per host, off by default): Plymouth with a script theme of our own,
   # the logo (the NixOS snowflake, in the theme's accent) breathing on the theme's background, and a quiet
   # boot under it, so no kernel or systemd text shows. It lives in the boot image, so it follows the build's
-  # default theme (theme.palette), not a live `theme set`. No driver is added to the boot image: the splash
-  # shows once the GPU's driver has loaded as usual.
+  # default theme (theme.palette), not a live `theme set`. No driver is added to the boot image (its firmware
+  # would grow every generation's image on the EFI partition): the splash draws on the firmware's framebuffer.
   flake.modules.nixos.theming = { config, lib, pkgs, ... }:
     let
       boot = "${config.theme.default}/share/theme/default/boot.json";
@@ -48,7 +48,14 @@
           };
         }
         (lib.mkIf config.theme.boot.splash {
-          boot.plymouth = { enable = true; theme = "theme"; themePackages = [ splash ]; };
+          boot.plymouth = {
+            enable = true;
+            theme = "theme";
+            themePackages = [ splash ];
+            # the firmware's framebuffer from the start: Plymouth otherwise skips simpledrm until its 8 s
+            # device timeout, waiting for a GPU driver the boot image doesn't have, and quits before either
+            extraConfig = "UseSimpledrm=1";
+          };
           # quiet: only errors from the kernel, none of systemd's start-up lines unless something is slow
           # (Plymouth adds `splash` itself)
           boot.consoleLogLevel = 3;
