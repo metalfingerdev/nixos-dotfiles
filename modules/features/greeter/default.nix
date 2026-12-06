@@ -91,6 +91,19 @@
             | ${config.systemd.package}/bin/systemd-cat -t greeter
           exec ${lib.getExe pkgs.tuigreet} --time --remember --asterisks --cmd "${lib.concatStringsSep " " sessionCommand}"
         fi
+        # Started as early as it can be (no Type=idle below), so the panel's own driver may not be up yet: the
+        # firmware's framebuffer it would start on goes when that driver loads. Wait (10 s at most) for a
+        # connected screen on a card with a real driver.
+        for _ in $(seq 100); do
+          for st in /sys/class/drm/card*-*/status; do
+            [ "$(cat "$st" 2> /dev/null)" = connected ] || continue
+            c=''${st%%-*}
+            [ "$(basename "$(readlink -f "$c/device/driver")")" != simple-framebuffer ] && break 2
+          done
+          sleep 0.1
+        done
+        # what cage and dbus say goes to the journal: printed on tty1, the console would show between the pictures
+        exec > >(${config.systemd.package}/bin/systemd-cat -t greeter) 2>&1
         # cage gives the greeter a Wayland session of its own, on every screen; software rendering is
         # allowed: a slow login screen beats none
         exec ${pkgs.dbus}/bin/dbus-run-session ${pkgs.coreutils}/bin/env WLR_RENDERER_ALLOW_SOFTWARE=1 ${lib.getExe pkgs.cage} -s -d -m extend -- ${start}
@@ -103,6 +116,9 @@
         # the login screen's accent and red follow the theme (theme.jq); the greeter user reads this folder
         theme.targets.greeter = { filter = ./theme.jq; file = "greeter.json"; path = "/var/lib/greeter/palette.json"; mode = "copy"; slots = [ "primary" "onPrimary" "bad" ]; };
         services.displayManager.ly.enable = false;
+        # NixOS makes greetd Type=idle, held back until boot's other jobs settle (up to 5 s here: the network),
+        # so boot messages can't print over a text greeter; with a quiet boot there are none
+        systemd.services.greetd.serviceConfig.Type = lib.mkForce "simple";
         services.greetd = {
           enable = true;
           settings.default_session = {
