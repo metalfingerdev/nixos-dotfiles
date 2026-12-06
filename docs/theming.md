@@ -13,7 +13,7 @@ The `theme` command decides which; the island's picker runs it, and shows what i
 | Theme | What it is |
 |-------|------------|
 | `mocha` (default) | voidarc's catppuccin mocha (mauve): catppuccin GTK, Papirus, Bibata, FiraMono, a see-through kitty, the NixOS mocha wallpaper |
-| `marin` | the teal island look this desktop started with: adw-gtk3, macOS cursor, Inter, liquid glass, the Marin pictures |
+| `marin` | the island look this desktop started with, amber on near-black: adw-gtk3, macOS cursor, Inter, liquid glass, the Marin pictures |
 | `colorshift` | diinki's retro-futurism: diinki-retro-dark GTK, Maple Mono, square and flat, lilac and beige |
 | `aero` | diinki's Frutiger Aero: diinki-aero GTK, Crystal Remix icons, glossy glass, light blue |
 | `retro` | diinki's linux-retroism: Classic Platinum GTK, Retroism icons, Charcoal and Monaco, square, a dark terminal |

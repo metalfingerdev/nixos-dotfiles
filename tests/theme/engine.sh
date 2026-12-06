@@ -15,6 +15,7 @@ jq --slurpfile f "$(dirname "$0")/fixtures.json" '. + $f[0] | .nord.apps.kitty.c
     | .mine = {label: "Mine", extends: "nord", palette: {bad: "mix(@bad,#ffffff,0.2)"}, apps: {kitty: {cursor: "@warn", colr1: "#000000"}}}
     | .loopa = {extends: "loopb"} | .loopb = {extends: "loopa"}
     | .badhex = {extends: "nord", apps: {kitty: {color2: "red"}}}' "$shipped" > "$t/themes.json"
+chmod 444 "$t/themes.json"   # read-only, as the store's is
 state=$t/home/.local/state/theme
 th() { env HOME="$t/home" THEME_STATE="$state" THEME_USER_DIR="$t/home/.local/share/theme/themes" THEME_TWEAKS="$t/home/.local/share/theme/tweaks" EDITOR=true THEME_NO_RELOAD=1 THEME_TARGETS="${TG:-$t/targets.json}" \
   THEME_THEMES="$t/themes.json" THEME_KEEP="${KEEP:-5}" "$theme" "$@"; }

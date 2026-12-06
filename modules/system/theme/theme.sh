@@ -27,7 +27,7 @@ flock 9
 # of the same name (marked `user` for theme list); a tweak file per theme, laid over it (marked `tweaked`).
 themes=$work/themes.json
 load_themes() {
-  cp "$THEME_THEMES" "$themes"
+  cp --no-preserve=mode "$THEME_THEMES" "$themes"   # the store's is read-only, and this is written again
   for f in "$userdir"/*.json; do
     [ -e "$f" ] || continue
     n=$(basename "$f" .json)
