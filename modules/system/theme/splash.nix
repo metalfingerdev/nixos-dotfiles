@@ -17,11 +17,11 @@
         rgb() { h=$(jq -r --arg k "$1" '.[$k] | ltrimstr("#")' ${boot}); printf '%.3f, %.3f, %.3f' $(for i in 0 2 4; do echo "scale=3; $((16#''${h:$i:2})) / 255" | bc; done); }
         logo=$(jq -r .logo ${boot} | sed 's|^/run/current-system/sw/share/backgrounds/themes|${assets}/share/backgrounds/themes|')
         if [ -n "$logo" ] && [ -f "$logo" ]; then
-          magick "$logo" -resize 160x160 $d/logo.png
+          magick "$logo" -resize 160x160 PNG32:$d/logo.png
         else
-          # the white snowflake, recoloured with the accent (its shape kept, as alpha)
+          # the white snowflake, recoloured with the accent (its shape kept, as alpha); RGBA, as Plymouth's own are
           rsvg-convert -w 160 -h 160 ${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg -o white.png
-          magick white.png -fill "$(jq -r .accent ${boot})" -colorize 100 $d/logo.png
+          magick white.png -fill "$(jq -r .accent ${boot})" -colorize 100 PNG32:$d/logo.png
         fi
         sed -e "s/@BG@/$(rgb background)/g" -e "s/@ACCENT@/$(rgb accent)/g" -e "s/@TEXT@/$(rgb text)/g" \
           ${./splash/splash.script} > $d/theme.script
@@ -52,7 +52,9 @@
           # quiet: only errors from the kernel, none of systemd's start-up lines unless something is slow
           # (Plymouth adds `splash` itself)
           boot.consoleLogLevel = 3;
-          boot.kernelParams = [ "quiet" "udev.log_level=3" "rd.udev.log_level=3" "systemd.show_status=auto" ];
+          boot.kernelParams = [ "quiet" "udev.log_level=3" "rd.udev.log_level=3" "systemd.show_status=auto" ]
+            # for now: Plymouth's own log (/var/log/plymouth-debug.log), while the logo doesn't show; remove after
+            ++ [ "plymouth.debug" ];
         })
       ];
     };

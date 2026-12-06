@@ -13,15 +13,13 @@ place();
 
 tick = 0;
 fun refresh () {
-  tick++;
+  global.tick++;
   logo.sprite.SetOpacity(0.7 + 0.3 * Math.Cos(tick / 30));
 }
 Plymouth.SetRefreshFunction(refresh);
 
-# set here, so the functions below fill these and don't make (and drop) their own
-ask = null;
-typed = null;
-said = null;
+# the functions below set these through `global.`, as Plymouth's own script theme does: a plain name
+# assigned in a function is the function's own, and its sprite goes when the function returns
 
 below = Window.GetY() + Window.GetHeight() / 2 + logo.image.GetHeight() / 2 + 48;
 fun centred (image, y) {
@@ -32,16 +30,16 @@ fun centred (image, y) {
 }
 
 fun password (prompt, bullets) {
-  ask.sprite = centred(Image.Text(prompt, @TEXT@), below);
+  global.ask = centred(Image.Text(prompt, @TEXT@), below);
   dots = "";
   for (i = 0; i < bullets && i < 24; i++) dots += "●";
   if (dots == "") dots = " ";
-  typed.sprite = centred(Image.Text(dots, @ACCENT@), below + 32);
+  global.typed = centred(Image.Text(dots, @ACCENT@), below + 32);
 }
 Plymouth.SetDisplayPasswordFunction(password);
 
-fun normal () { ask = null; typed = null; }
+fun normal () { global.ask = null; global.typed = null; }
 Plymouth.SetDisplayNormalFunction(normal);
 
-fun message (text) { said.sprite = centred(Image.Text(text, @TEXT@), below + 80); }
+fun message (text) { global.said = centred(Image.Text(text, @TEXT@), below + 80); }
 Plymouth.SetMessageFunction(message);
