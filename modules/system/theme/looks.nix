@@ -9,8 +9,12 @@
     let
       assets = inputs.themes.lib.mkPackage pkgs;
       sw = "/run/current-system/sw/share";
+      wallpapers = lib.concatMapStringsSep ":" (d: "${sw}/backgrounds/${d}") [ "nixos" "themes/colorshift" "themes/aero" "themes/retro" ];
       catppuccin = pkgs.catppuccin-gtk.override { variant = "mocha"; accents = [ "mauve" ]; size = "standard"; };
       # diinki's terminal colours, as kitty's 16 slots
+      snowflake = "${sw}/icons/hicolor/512x512/apps/nix-snowflake.png";
+      # fastfetch's own NixOS logo, in the terminal's (so the theme's) colours
+      nixosLogo = { logo = "nixos"; logo_type = "builtin"; };
       ansi = colours: lib.listToAttrs (lib.imap0 (i: c: { name = "color${toString i}"; value = c; }) colours);
     in
     {
@@ -28,6 +32,12 @@
           kitty = { font_family = "FiraMono Nerd Font"; background_opacity = 0.5; };
           hyprland = { rounding = 12; gaps_in = 5; gaps_out = 10; };
           wallpaper.image = "${sw}/backgrounds/nixos/nixos-wallpaper-catppuccin-mocha.png";
+          pictures = {
+            lock = "${sw}/backgrounds/nixos/nix-wallpaper-nineish-catppuccin-mocha.png";
+            greeter = "${sw}/backgrounds/nixos/nix-wallpaper-nineish-catppuccin-mocha-alt.png";
+            avatar = snowflake;
+          };
+          fastfetch = nixosLogo;
         };
 
         # today's look, under its own name: every target's defaults are it
@@ -53,6 +63,8 @@
             inactiveOpacity = 1; font = "Maple Mono"; mono = "Maple Mono";
           };
           wallpaper.image = "${sw}/backgrounds/themes/colorshift/colorshift.png";
+          pictures = { lock = "${sw}/backgrounds/themes/colorshift/colorshift.png"; greeter = "${sw}/backgrounds/themes/colorshift/colorshift.png"; avatar = snowflake; };
+          fastfetch = nixosLogo;
         };
 
         aero.apps = {
@@ -69,6 +81,8 @@
           };
           island = { roundness = 0.75; liquidGlass = "on"; islandBlur = 0.6; surfaceAlpha = 0.8; };
           wallpaper.image = "${sw}/backgrounds/themes/aero/aquarium.png";
+          pictures = { lock = "${sw}/backgrounds/themes/aero/aquarium.png"; greeter = "${sw}/backgrounds/themes/aero/aquarium.png"; avatar = snowflake; };
+          fastfetch = nixosLogo;
         };
 
         retro.apps = {
@@ -96,13 +110,18 @@
             inactiveOpacity = 1; font = "Charcoal"; mono = "Monaco";
           };
           wallpaper.image = "${sw}/backgrounds/themes/retro/metropolis.png";
+          pictures = { lock = "${sw}/backgrounds/themes/retro/metropolis.png"; greeter = "${sw}/backgrounds/themes/retro/metropolis.png"; avatar = snowflake; };
+          fastfetch = nixosLogo;
         };
       };
 
       # every look's GTK themes, icons, cursors and wallpapers, so switching needs no rebuild
       environment.systemPackages = [
-        assets catppuccin pkgs.papirus-icon-theme pkgs.bibata-cursors pkgs.nixos-artwork.wallpapers.catppuccin-mocha
-      ];
+        assets catppuccin pkgs.papirus-icon-theme pkgs.bibata-cursors pkgs.nixos-icons
+      ] ++ (with pkgs.nixos-artwork.wallpapers; [ catppuccin-mocha nineish-catppuccin-mocha nineish-catppuccin-mocha-alt ]);
+      # the looks' wallpapers in the island's picker (Wallpaper.qml); the unit gets it too
+      environment.sessionVariables.ISLAND_WALLPAPERS = wallpapers;
+      systemd.user.services.quickshell.environment.ISLAND_WALLPAPERS = wallpapers;
       environment.pathsToLink = [ "/share/backgrounds" ];
       fonts.packages = [ assets pkgs.maple-mono.truetype pkgs.nerd-fonts.fira-mono ];
     };

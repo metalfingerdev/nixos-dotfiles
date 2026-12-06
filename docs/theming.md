@@ -21,8 +21,9 @@ A theme changes more than colours: every target has slots for its look too (Hypr
 shadow, kitty's font and opacity, the island's shape, glass and fonts, the desktop's GTK theme, icons, cursor
 and fonts, the wallpaper). `theme slots <target>` lists them with their kind (colour, number or text). The
 looks are defined in `modules/system/theme/looks.nix`; their GTK themes, icons, fonts and wallpapers come from
-the `themes` repo (config/themes). A theme's wallpaper is set when you switch to it, not every login, so a
-wallpaper you pick afterwards stays.
+the `themes` repo (config/themes). A theme's wallpaper, lock screen, login screen and profile picture (any of PNG, JPEG, WebP, GIF, AVIF,
+HEIC) and fastfetch's logo come with it; the pictures are set when you switch to the theme, not every
+login, so one you pick afterwards in the island stays. The looks' wallpapers show in the island's picker.
 
 ## Using it
 

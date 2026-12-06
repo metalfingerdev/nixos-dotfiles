@@ -26,6 +26,19 @@
           ${jq} -s '.[0] * .[1]' "$f" "$t" > "$f.tmp" && mv "$f.tmp" "$f"
         '';
       };
+      theme.targets.pictures = {
+        filter = ./pictures.jq;
+        file = "pictures.json";
+        slots = { lock = "text"; greeter = "text"; avatar = "text"; };
+        reload = let jq = "${pkgs.jq}/bin/jq"; in ''
+          s=''${XDG_STATE_HOME:-$HOME/.local/state}/theme; f=''${XDG_CONFIG_HOME:-$HOME/.config}/island/settings.json
+          name=$(${jq} -r .name "$s/current/spec.json" 2> /dev/null)
+          [ "$name" != "$(cat "$s/pictures.theme" 2> /dev/null)" ] || exit 0
+          printf '%s' "$name" > "$s/pictures.theme"
+          mkdir -p "$(dirname "$f")"; [ -s "$f" ] || echo '{}' > "$f"
+          ${jq} -s '.[0] * .[1]' "$f" "$s/current/pictures.json" > "$f.tmp" && mv "$f.tmp" "$f"
+        '';
+      };
       environment.systemPackages = [ quickshell ];
       environment.pathsToLink = [ "/share/island" ];          # not linked into the system profile otherwise
       environment.sessionVariables.ISLAND_ASSETS = assets;    # for a qs started by hand
