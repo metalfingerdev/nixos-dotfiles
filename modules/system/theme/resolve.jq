@@ -25,7 +25,11 @@ def resolve($themes; $payload):
   | (if $asked != "" and $themes[$asked] != null then $asked
      elif $themes["_generated"] != null then "_generated" else null end) as $n
   | (if $n then chain($themes; $n) else [] end) as $ch
-  | ($payload | del(.name, .source)) as $sent
+  # palette contract v1: the 14 roles, dark and label; anything else a producer sends is dropped here, so
+  # it can't reach a filter (nvim writes every #hex field it gets)
+  | ["label", "dark", "surface", "container", "high", "highest", "primary", "onPrimary", "secondary",
+     "onSecondary", "text", "dim", "outline", "good", "warn", "bad"] as $keep
+  | ($payload | with_entries(select(.key as $k | $keep | index($k)))) as $sent
   | (if $sent.surface then $sent
      else ([$ch[] | $themes[.].roles // empty] | first
            // error("theme \($asked): no palette: it must extend a preset, or a producer must send one")) end) as $base
