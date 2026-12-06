@@ -15,7 +15,7 @@ jq '.nord.apps.kitty.color1 = "#ff5555"
     | .loopa = {extends: "loopb"} | .loopb = {extends: "loopa"}
     | .badhex = {extends: "nord", apps: {kitty: {color2: "red"}}}' "$shipped" > "$t/themes.json"
 state=$t/home/.local/state/theme
-th() { env HOME="$t/home" THEME_STATE="$state" THEME_NO_ISLAND=1 THEME_NO_RELOAD=1 THEME_TARGETS="${TG:-$t/targets.json}" \
+th() { env HOME="$t/home" THEME_STATE="$state" THEME_USER_DIR="$t/home/.local/share/theme/themes" EDITOR=true THEME_NO_ISLAND=1 THEME_NO_RELOAD=1 THEME_TARGETS="${TG:-$t/targets.json}" \
   THEME_THEMES="$t/themes.json" THEME_KEEP="${KEEP:-5}" "$theme" "$@"; }
 pass=0 fail=0
 ok() { echo "ok   $1"; pass=$((pass + 1)); }
@@ -54,6 +54,28 @@ for p in blue forest graphite midnight paper; do KEEP=1 th set "$p" 2> /dev/null
 check "gc: current, previous and 1 more" '[ "$(find "$state/gen" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 3 ]'
 th reset 2> /dev/null
 check "reset: the build's default" '[ -d "$state/current" ] && [ -f "$state/current/kitty.conf" ]'
+
+# user themes
+th new mine2 --from nord > /dev/null
+f=$t/home/.local/share/theme/themes/mine2.json
+check "new: a user theme extending nord" '[ "$(jq -r .extends "$f")" = nord ]'
+jq '.apps.kitty.color1 = "#00ff00"' "$f" > "$f.n" && mv "$f.n" "$f"
+th set mine2 2> "$t/err"
+check "user theme: applied, with its tweak" 'grep -qx "color1 #00ff00" "$state/current/kitty.conf"'
+check "user theme: notes the island won't follow" 'grep -q "island" "$t/err"'
+check "list --json: marks it as the user's" '[ "$(th list --json | jq -r ".[] | select(.name == \"mine2\") | .source")" = user ]'
+jq '.apps.kitty.colr1 = "#000000"' "$f" > "$f.n" && mv "$f.n" "$f"
+th validate mine2 > /dev/null 2> "$t/err"
+check "validate: reports a typo'd slot (and still passes)" 'grep -q "no slot \"colr1\"" "$t/err"'
+jq '.apps.kitty.color2 = "#12345"' "$f" > "$f.n" && mv "$f.n" "$f"
+check "validate: refuses a bad hex" '! th validate mine2 > /dev/null 2> "$t/err" && grep -q "apps.kitty.color2: \"#12345\" is not a colour" "$t/err"'
+jq 'del(.apps.kitty.color2)' "$f" > "$f.n" && mv "$f.n" "$f"
+echo '{"apps": {"kitty": {"color3": "#abcdef"}}}' > "$t/home/.local/share/theme/themes/_generated.json"
+echo "$nord" | th apply - 2> /dev/null
+check "_generated: tweaks an unnamed palette" 'grep -qx "color3 #abcdef" "$state/current/kitty.conf"'
+echo '{"label": "Nord (shadowed)", "roles": '"$nord"', "apps": {"kitty": {"color4": "#010101"}}}' > "$t/home/.local/share/theme/themes/nord.json"
+th set nord 2> /dev/null
+check "a user theme shadows a shipped one" 'grep -qx "color4 #010101" "$state/current/kitty.conf" && ! grep -qx "color1 #ff5555" "$state/current/kitty.conf"'
 
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

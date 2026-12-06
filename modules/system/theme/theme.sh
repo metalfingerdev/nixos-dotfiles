@@ -9,10 +9,22 @@
 
 state=${THEME_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/theme}
 targets=$THEME_TARGETS
-themes=$THEME_THEMES
+# a person's own themes: their data, so ~/.local/share, not ~/.config (docs/adr/0001)
+userdir=${THEME_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/theme/themes}
 keep=${THEME_KEEP:-5}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+
+# The shipped themes with the person's on top: <name>.json in $userdir, a whole theme each, shadowing a
+# shipped one of the same name (marked `user` for theme list).
+themes=$work/themes.json
+cp "$THEME_THEMES" "$themes"
+for f in "$userdir"/*.json; do
+  [ -e "$f" ] || continue
+  n=$(basename "$f" .json)
+  jq -e 'type == "object"' "$f" > /dev/null 2>&1 || { echo "theme: $f is not a JSON object, skipped" >&2; continue; }
+  jq --arg n "$n" --slurpfile u "$f" '.[$n] = ($u[0] + {user: true})' "$themes" > "$themes.new" && mv "$themes.new" "$themes"
+done
 
 where() { case $1 in \~/*) echo "$HOME/${1#\~/}" ;; *) echo "$1" ;; esac; }
 die() { echo "theme: $*" >&2; exit 1; }
@@ -136,7 +148,23 @@ case ${1:-} in
   list)
     if [ "${2:-}" = --json ]; then
       jq '[to_entries[] | select(.key | startswith("_") | not)
-           | {name: .key, label: (.value.label // .key), extends: (.value.extends // null), source: "preset"}]' "$themes"
-    else jq -r 'keys[] | select(startswith("_") | not)' "$themes"; fi ;;
-  *) die "usage: theme set <theme>|-, apply <file>|-, back, reset, show <theme>, slots [<target>], validate [<theme>], list [--json], get, gc" ;;
+           | {name: .key, label: (.value.label // .key), extends: (.value.extends // null),
+              source: (if .value.user then "user" else "preset" end)}]' "$themes"
+    else jq -r 'to_entries[] | select(.key | startswith("_") | not) | .key + (if .value.user then " (yours)" else "" end)' "$themes"; fi ;;
+  new)
+    [ -n "${2:-}" ] || die "usage: theme new <name> [--from <theme>]"
+    [[ $2 =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die "a theme name is lowercase letters, digits, - and _"
+    base=$THEME_DEFAULT_NAME
+    if [ "${3:-}" = --from ]; then base=${4:?theme new <name> --from <theme>}; fi
+    exists "$base" || die "no theme $base (theme list)"
+    [ ! -e "$userdir/$2.json" ] || die "$userdir/$2.json exists already (theme edit $2)"
+    mkdir -p "$userdir"
+    jq -n --arg n "$2" --arg b "$base" '{label: $n, extends: $b, palette: {}, apps: {}}' > "$userdir/$2.json"
+    echo "$userdir/$2.json: extends $base. Tune it (docs/theming.md), then: theme set $2" ;;
+  edit)
+    [ -n "${2:-}" ] || die "usage: theme edit <name>"
+    [ -e "$userdir/$2.json" ] || die "no theme of yours called $2 (theme new $2)"
+    "${EDITOR:-nvim}" "$userdir/$2.json"
+    exec "$0" validate "$2" ;;
+  *) die "usage: theme set <theme>|-, apply <file>|-, back, reset, show <theme>, slots [<target>], validate [<theme>], list [--json], new <name> [--from <theme>], edit <name>, get, gc" ;;
 esac

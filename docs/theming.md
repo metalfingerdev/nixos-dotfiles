@@ -48,3 +48,29 @@ The build renders every theme through every app, so a bad value or a broken filt
 switch. A tweak for a slot that doesn't exist is a warning.
 
 To tweak apps whatever the wallpaper or accent gives, name the theme `_generated`.
+
+### Example: the same, as your own theme (no rebuild)
+
+```sh
+theme new nord-mine --from nord        # ~/.local/share/theme/themes/nord-mine.json
+theme edit nord-mine                   # opens it in $EDITOR, then validates it
+theme set nord-mine
+```
+
+```json
+{
+  "label": "Nord (mine)",
+  "extends": "nord",
+  "palette": { "bad": "#bf616a" },
+  "apps": {
+    "kitty": { "color1": "#ff5555", "cursor": "@warn", "color8": "mix(@surface,@text,0.35)" },
+    "nvim":  { "primary": "@good" }
+  }
+}
+```
+
+Your themes live in `~/.local/share/theme/themes/`, one file each; a file named after a shipped theme
+replaces it for you, and `_generated.json` tweaks whatever the island makes from an accent or the wallpaper.
+`theme list` marks yours. One limit for now: the island only takes the built-in presets, so after
+`theme set <your theme>` every app follows but the island keeps its own colours (and its next change of
+palette replaces yours) until it learns to take a whole palette (`docs/patches/`).
