@@ -18,6 +18,11 @@
     # the firmware otherwise starts at 1024x768, which Plymouth skips (not the panel's own resolution), so the
     # splash had no screen until amdgpu loaded, as boot ended; at "max" it's the panel's 1920x1080
     boot.lanzaboote.settings.console-mode = "max";
+    # The GeForce drives no screen here, but with fbdev=1 (NixOS's, for modesetting) its driver takes the firmware
+    # framebuffer when it loads (~5 s), and the splash on it goes with it, before amdgpu (the panel's) is up.
+    # Only its console framebuffer: modeset=1, PRIME offload and power management stay as they are. On the
+    # command line, as kmod puts those after modprobe.d's options, so it wins.
+    boot.kernelParams = [ "nvidia-drm.fbdev=0" ];
 
     # HP BIOS warning suppress
     boot.blacklistedKernelModules = [ "hp_bioscfg" ];

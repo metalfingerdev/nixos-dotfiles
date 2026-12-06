@@ -59,9 +59,18 @@
           # quiet: only errors from the kernel, none of systemd's start-up lines unless something is slow
           # (Plymouth adds `splash` itself)
           boot.consoleLogLevel = 3;
-          boot.kernelParams = [ "quiet" "udev.log_level=3" "rd.udev.log_level=3" "systemd.show_status=auto" ]
-            # for now: Plymouth's own log (/var/log/plymouth-debug.log), while the logo doesn't show; remove after
-            ++ [ "plymouth.debug" ];
+          # no text on the console, so it never takes over the screen between pictures: systemd's status lines
+          # (shown for a slow job otherwise) off, the cursor hidden. Plymouth's own log is `plymouth.debug`, which
+          # prints onto tty1: for a boot that needs looking into only.
+          boot.kernelParams = [ "quiet" "udev.log_level=3" "rd.udev.log_level=3" "systemd.show_status=false"
+                                "rd.systemd.show_status=false" "vt.global_cursor_default=0" ];
+          # Plymouth leaves its last frame up when it quits, and the greeter draws over it: no console between
+          # them. If it ever stalls quitting, the login screen waits seconds, not systemd's 90.
+          systemd.services.plymouth-quit.serviceConfig = {
+            ExecStart = [ "" "-${config.boot.plymouth.package}/bin/plymouth quit --retain-splash" ];
+            TimeoutStartSec = 5;
+          };
+          systemd.services.plymouth-quit-wait.serviceConfig.TimeoutStartSec = 8;
         })
       ];
     };
