@@ -13,6 +13,9 @@
     # the running one. The running one counts toward the limit: at 1 it would push out every new build.
     boot.lanzaboote.configurationLimit = 2;
 
+    # the boot splash in the default theme's colours, and a quiet boot (modules/system/theme/splash.nix)
+    theme.boot.splash = true;
+
     # HP BIOS warning suppress
     boot.blacklistedKernelModules = [ "hp_bioscfg" ];
     # btop sees the geforce only with cudaSupport (libnvidia-ml), an open btop keeps it awake

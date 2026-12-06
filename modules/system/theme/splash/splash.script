@@ -1,0 +1,47 @@
+# The boot splash: the logo on the theme's background, breathing slowly; a disk password asked under it in
+# the theme's colours; messages beneath. @BG@ @ACCENT@ @TEXT@ are "r, g, b" (0..1), set by splash.nix.
+Window.SetBackgroundTopColor(@BG@);
+Window.SetBackgroundBottomColor(@BG@);
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+fun place () {
+  logo.sprite.SetX(Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
+  logo.sprite.SetY(Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2);
+}
+place();
+
+tick = 0;
+fun refresh () {
+  tick++;
+  logo.sprite.SetOpacity(0.7 + 0.3 * Math.Cos(tick / 30));
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# set here, so the functions below fill these and don't make (and drop) their own
+ask = null;
+typed = null;
+said = null;
+
+below = Window.GetY() + Window.GetHeight() / 2 + logo.image.GetHeight() / 2 + 48;
+fun centred (image, y) {
+  s = Sprite(image);
+  s.SetX(Window.GetX() + Window.GetWidth() / 2 - image.GetWidth() / 2);
+  s.SetY(y);
+  return s;
+}
+
+fun password (prompt, bullets) {
+  ask.sprite = centred(Image.Text(prompt, @TEXT@), below);
+  dots = "";
+  for (i = 0; i < bullets && i < 24; i++) dots += "●";
+  if (dots == "") dots = " ";
+  typed.sprite = centred(Image.Text(dots, @ACCENT@), below + 32);
+}
+Plymouth.SetDisplayPasswordFunction(password);
+
+fun normal () { ask = null; typed = null; }
+Plymouth.SetDisplayNormalFunction(normal);
+
+fun message (text) { said.sprite = centred(Image.Text(text, @TEXT@), below + 80); }
+Plymouth.SetMessageFunction(message);
