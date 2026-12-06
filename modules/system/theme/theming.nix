@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  # The theme engine (docs/adr/0002-theming.md). A palette is the island's roles as JSON; the presets are
+  # The theme engine (docs/adr/0002-theming.md, 0003-theme-specs-and-generations.md). A palette is the island's roles as JSON; the presets are
   # the quickshell repo's palettes.json. Each feature that can be themed declares a target beside it: a jq
   # filter (palette in, the app's colour file out), where the app reads that file, and how to reload it.
   # The same filters run twice: here at build time on `theme.palette` (the baked default every wrapper
@@ -11,85 +11,62 @@
       cfg = config.theme;
       palettes = "${inputs.quickshell}/palettes.json";
       presets = builtins.fromJSON (builtins.readFile palettes);
-      lib' = ./jq;
-      targets = lib.mapAttrsToList (name: t: { inherit name; inherit (t) file path seed reload prepare; filter = "${t.filter}"; })
+      targets = lib.mapAttrsToList
+        (name: t: { inherit name; inherit (t) file path seed reload prepare slots; filter = "${t.filter}"; })
         cfg.targets;
       targetsJson = pkgs.writeText "theme-targets.json" (builtins.toJSON targets);
-      defaultPalette = pkgs.writeText "palette.json" (builtins.toJSON presets.${cfg.palette});
-      # Every target rendered with the default palette; also every preset through every filter, so a
-      # filter that fails on any palette fails the build, not a live switch.
-      rendered = pkgs.runCommand "theme-default" { nativeBuildInputs = [ pkgs.jq ]; } ''
+      # What rendering needs, without prepare/reload: vscode's prepare names a package built from the
+      # rendered default, which would make the default depend on itself.
+      renderJson = pkgs.writeText "theme-render-targets.json"
+        (builtins.toJSON (map (t: { inherit (t) name file filter slots; }) targets));
+      # The engine (engine.sh): one resolver and one renderer for the build and the `theme` command.
+      engine = pkgs.writeShellApplication {
+        name = "theme-engine";
+        runtimeInputs = [ pkgs.jq pkgs.coreutils ];
+        text = ''
+          export THEME_LIB=${./jq} THEME_RESOLVE=${./resolve.jq}
+        '' + builtins.readFile ./engine.sh;
+      };
+      # Shipped themes: every preset of palettes.json (its full palette as `roles`), with theme.themes merged
+      # in: a preset's name tunes it, a new name (with `extends`) is a new theme. Merged by jq, not Nix, so
+      # the presets keep palettes.json's key order (the nvim target writes roles in that order).
+      overrides = pkgs.writeText "theme-overrides.json"
+        (builtins.toJSON (lib.mapAttrs (_: t: lib.filterAttrs (_: v: v != null && v != { }) t) cfg.themes));
+      themesJson = pkgs.runCommand "themes.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+        jq --slurpfile o ${overrides} 'with_entries(.value = {label: .value.label, roles: .value}) * $o[0]' \
+          ${palettes} > $out
+      '';
+      # The baked default (theme.palette), and every shipped theme resolved and rendered through every target:
+      # a theme or filter that fails, or renders nothing, fails the build, not a live switch.
+      rendered = pkgs.runCommand "theme-default" { nativeBuildInputs = [ pkgs.jq engine ]; } ''
         mkdir -p $out/share/theme
-        cp ${defaultPalette} $out/share/theme/palette.json
-        ${lib.concatMapStrings (t: ''
-          jq -r -L ${lib'} -f ${t.filter} ${defaultPalette} > $out/share/theme/${t.file}
-          for p in $(jq -r 'keys[]' ${palettes}); do
-            got=$(jq -c --arg p "$p" '.[$p]' ${palettes} | jq -r -L ${lib'} -f ${t.filter})
-            [ -n "$got" ] || { echo "theme: ${t.name} renders nothing for $p" >&2; exit 1; }
-          done
-        '') targets}
+        jq -n --arg n ${cfg.palette} '{name: $n}' > payload.json
+        theme-engine resolve ${themesJson} payload.json > $out/share/theme/spec.json
+        theme-engine render ${renderJson} $out/share/theme/spec.json $out/share/theme
+        jq '.palette' $out/share/theme/spec.json > $out/share/theme/palette.json
+        cp ${themesJson} $out/share/theme/themes.json
+        for n in $(jq -r 'keys[]' ${themesJson}); do
+          if [ "$n" = _generated ]; then jq '.palette' $out/share/theme/spec.json > p.json
+          else jq -n --arg n "$n" '{name: $n}' > p.json; fi
+          theme-engine resolve ${themesJson} p.json > spec.json
+          theme-engine check ${renderJson} spec.json
+          theme-engine render ${renderJson} spec.json "check/$n"
+        done
       '';
       theme = pkgs.writeShellApplication {
         name = "theme";
-        runtimeInputs = with pkgs; [ jq coreutils procps systemd ];
+        runtimeInputs = with pkgs; [ jq coreutils procps systemd engine ];
         text = ''
-          state="''${XDG_STATE_HOME:-$HOME/.local/state}/theme"
-          targets=${targetsJson}
-          palettes=${palettes}
-          where() { case $1 in \~/*) echo "$HOME/''${1#\~/}" ;; *) echo "$1" ;; esac; }
-          # tell a running island to take this preset (it then hands its palette back); fails without one
-          island() { [ -n "''${THEME_NO_ISLAND:-}" ] && return 1; out=$(quickshell ipc call island palette "$1" 2> /dev/null) && [ -z "$out" ]; }
-          reload() {
-            jq -r '.[].reload | select(. != "")' "$targets" | while read -r cmd; do sh -c "$cmd" > /dev/null 2>&1 || true; done
-          }
-          apply() {  # a palette file: render every target into place (atomically), keep it, reload
-            jq -e '.surface and .primary and .text' "$1" > /dev/null || { echo "theme: not a palette" >&2; exit 1; }
-            mkdir -p "$state"
-            jq -c '.[]' "$targets" | while read -r t; do
-              prep=$(jq -r .prepare <<< "$t")
-              [ -z "$prep" ] || sh -c "$prep" > /dev/null 2>&1 || true
-              dest=$(where "$(jq -r .path <<< "$t")")
-              mkdir -p "$(dirname "$dest")"
-              jq -r -L ${lib'} -f "$(jq -r .filter <<< "$t")" "$1" > "$dest.tmp"
-              mv -f "$dest.tmp" "$dest"
-            done
-            cp "$1" "$state/palette.json.tmp" && mv -f "$state/palette.json.tmp" "$state/palette.json"
-            reload
-          }
-          case ''${1:-} in
-            set)
-              [ -n "''${2:-}" ] || { echo "usage: theme set <palette> | theme set - (a palette on stdin)" >&2; exit 1; }
-              tmp=$(mktemp)
-              trap 'rm -f "$tmp"' EXIT
-              if [ "$2" = - ]; then cat > "$tmp"
-              else
-                jq -e --arg p "$2" '.[$p]' "$palettes" > "$tmp" || { echo "theme: no palette $2 (theme list)" >&2; exit 1; }
-                # the island decides while it runs: it takes the preset and hands its palette back (apply)
-                island "$2" && exit 0
-              fi
-              apply "$tmp" ;;
-            apply)
-              [ -n "''${2:-}" ] || { echo "usage: theme apply <palette file> | theme apply -" >&2; exit 1; }
-              if [ "$2" = - ]; then
-                tmp=$(mktemp)
-                trap 'rm -f "$tmp"' EXIT
-                cat > "$tmp"
-                apply "$tmp"
-              else
-                apply "$2"
-              fi ;;
-            reset)   # back to the build's default: the live files go, the seeded links come back
-              island ${cfg.palette} || true
-              jq -r '.[].path' "$targets" | while read -r p; do rm -f "$(where "$p")"; done
-              rm -f "$state/palette.json"
-              systemd-tmpfiles --user --create > /dev/null 2>&1 || true
-              reload ;;
-            get) cat "$state/palette.json" 2> /dev/null || cat ${rendered}/share/theme/palette.json ;;
-            list) jq -r 'keys[]' "$palettes" ;;
-            *) echo "usage: theme set <palette>|- , theme apply <file>|- , theme reset, theme get, theme list" >&2; exit 1 ;;
-          esac
-        '';
+          export THEME_TARGETS=''${THEME_TARGETS:-${targetsJson}} THEME_THEMES=''${THEME_THEMES:-${themesJson}}
+          export THEME_DEFAULT=${rendered}/share/theme
+          export THEME_DEFAULT_NAME=${cfg.palette}
+        '' + builtins.readFile ./theme.sh;
       };
+      # Tweaks for a target or slot nobody declared: a warning at evaluation, naming theme, app and slot.
+      unknown = lib.concatLists (lib.mapAttrsToList (theme: t: lib.concatLists (lib.mapAttrsToList (app: slots:
+        if !(cfg.targets ? ${app}) then [ "theme.themes.${theme}.apps.${app}: no such theme target" ]
+        else map (slot: "theme.themes.${theme}.apps.${app}.${slot}: ${app} has no such slot")
+          (lib.filter (slot: !(lib.elem slot cfg.targets.${app}.slots)) (lib.attrNames slots))) t.apps)) cfg.themes);
     in
     {
       options.theme = {
@@ -97,6 +74,22 @@
           type = lib.types.enum (lib.attrNames presets);
           default = "teal";
           description = "The palette every app is built with, from the quickshell repo's palettes.json.";
+        };
+        themes = lib.mkOption {
+          default = { };
+          description = "Shipped themes and their tweaks. A name that matches a preset in palettes.json tunes that preset; a new one extends another (docs/adr/0003).";
+          type = lib.types.attrsOf (lib.types.submodule {
+            options = {
+              label = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; description = "Its name in lists."; };
+              extends = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; description = "The theme it starts from."; };
+              palette = lib.mkOption { type = lib.types.attrsOf lib.types.str; default = { }; description = "Role overrides: #rrggbb, @role or mix(a,b,t)."; };
+              apps = lib.mkOption {
+                type = lib.types.attrsOf (lib.types.attrsOf lib.types.str);
+                default = { };
+                description = "Per target, slot tweaks: #rrggbb, @role or mix(a,b,t) (theme slots lists them).";
+              };
+            };
+          });
         };
         targets = lib.mkOption {
           default = { };
@@ -117,6 +110,7 @@
               };
               reload = lib.mkOption { type = lib.types.str; default = ""; description = "Shell line that makes running copies re-read it."; };
               prepare = lib.mkOption { type = lib.types.str; default = ""; description = "Shell line run before the live file is written (e.g. install what reads it)."; };
+              slots = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; description = "Names a theme may tweak for this app."; };
             };
           }));
         };
@@ -135,6 +129,7 @@
       };
 
       config = {
+        warnings = unknown;
         environment.systemPackages = [ theme rendered ];
         environment.pathsToLink = [ "/share/theme" ];
         # a path that outlives rebuilds and always holds the current default

@@ -34,3 +34,35 @@ def adw:
       ["success_bg_color", $p.good], ["success_fg_color", $p.surface], ["success_color", $p.good],
       ["warning_bg_color", $p.warn], ["warning_fg_color", $p.surface], ["warning_color", $p.warn],
       ["error_bg_color", $p.bad], ["error_fg_color", $p.surface], ["error_color", $p.bad] ];
+# A theme's tweak for one slot of a target, else the filter's own default (docs/adr/0003).
+def slot($t; $k; $default): $t[$k] // $default;
+# A tweak or role override, resolved against palette $p: "#rrggbb" (lowercased), "@role" (that role of $p),
+# or "mix(a,b,t)" of two such values, t from 0 to 1. Nothing else: $where names the theme/app/slot in errors.
+# (Top-level helpers, not nested defs: jq 1.8 miscompiles nested recursive defs that read the outer
+# function's parameters once they are called from another module.)
+def _trim: sub("^\\s+"; "") | sub("\\s+$"; "");
+def _args:   # mix's three arguments, split on its top-level commas
+  explode
+  | reduce .[] as $ch ({d: 0, cur: [], out: []};
+      if $ch == 40 then .d += 1 | .cur += [$ch]
+      elif $ch == 41 then .d -= 1 | .cur += [$ch]
+      elif $ch == 44 and .d == 0 then .out += [.cur | implode] | .cur = []
+      else .cur += [$ch] end)
+  | .out + [.cur | implode];
+def _value($p; $where):
+  _trim
+  | if test("^#[0-9a-fA-F]{6}$") then ascii_downcase
+    elif test("^@[A-Za-z]+$") then
+      .[1:] as $r
+      | ($p[$r] // error("\($where): no role \"\($r)\""))
+      | if type == "string" and test("^#[0-9a-fA-F]{6}$") then ascii_downcase
+        else error("\($where): role \"\($r)\" is not a colour") end
+    elif test("^mix\\(.*\\)$") then
+      (.[4:-1] | _args) as $a
+      | if ($a | length) != 3 then error("\($where): mix takes 3 arguments, got \($a | length)") else
+          ($a[2] | _trim | tonumber? // null) as $t
+          | if $t == null or $t < 0 or $t > 1 then error("\($where): mix's t must be a number from 0 to 1, got \"\($a[2] | _trim)\"")
+            else ($a[1] | _value($p; $where)) as $b | $a[0] | _value($p; $where) | mix($b; $t) end
+        end
+    else error("\($where): \"\(.)\" is not a colour (#rrggbb, @role or mix(a,b,t))") end;
+def value($p; $where): if type == "string" then _value($p; $where) else error("\($where): \(tojson) is not a string") end;
