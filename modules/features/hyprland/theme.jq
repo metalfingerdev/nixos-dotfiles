@@ -21,3 +21,16 @@ hl.config({ general = { col = {
    else "\nhl.config({ " + ([ (if $general != "" then "general = { \($general) }" else empty end),
                               (if ($decoration | length) > 0 then "decoration = { \($decoration | join(", ")) }" else empty end) ]
                             | join(", ")) + " })" end)
+# The theme's cursor (its desktop settings, current/desktop.json) from Hyprland's first frame: the session
+# starts with the build's default in its environment, and `hyprctl setcursor` only runs on a switch.
++ "
+do
+    local f = io.open((os.getenv(\"XDG_STATE_HOME\") or (os.getenv(\"HOME\") .. \"/.local/state\")) .. \"/theme/current/desktop.json\")
+    if f then
+        local s = f:read(\"a\")
+        f:close()
+        local name, size = s:match('\"cursor\":%s*\"([^\"]+)\"'), s:match('\"cursorSize\":%s*(%d+)')
+        if name then hl.env(\"XCURSOR_THEME\", name); hl.env(\"HYPRCURSOR_THEME\", name) end
+        if size then hl.env(\"XCURSOR_SIZE\", size); hl.env(\"HYPRCURSOR_SIZE\", size) end
+    end
+end"
