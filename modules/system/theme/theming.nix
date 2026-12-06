@@ -81,7 +81,7 @@
       options.theme = {
         palette = lib.mkOption {
           type = lib.types.enum (lib.attrNames shipped);
-          default = "teal";
+          default = "mocha";
           description = "The theme every app is built with, from the themes repo.";
         };
         themes = lib.mkOption {

@@ -55,8 +55,13 @@ exists() { jq -e --arg n "$1" '.[$n] != null' "$themes" > /dev/null; }
 reload() {
   was=$1
   jq -n --arg n "$(jq -r '.name // ""' "$state/current/spec.json" 2> /dev/null)" '{name: $n, at: (now | todate), targets: []}' > "$work/status.json"
-  jq -c '.[] | select(.reload != "")' "$targets" | while read -r t; do
+  jq -c '.[] | select(.reload != "" or .mode == "copy")' "$targets" | while read -r t; do
     name=$(jq -r .name <<< "$t") file=$(jq -r .file <<< "$t")
+    if [ "$(jq -r .reload <<< "$t")" = "" ]; then   # copied (activate), nothing to reload
+      changed=true; [ -n "$was" ] && cmp -s "$was/$file" "$state/current/$file" && changed=false
+      jq --arg n "$name" --argjson c "$changed" '.targets += [{name: $n, copied: $c, reloaded: false, ok: true}]' "$work/status.json" > "$work/s.new" && mv "$work/s.new" "$work/status.json"
+      continue
+    fi
     if [ "$(jq -r '.always // false' <<< "$t")" != true ] && [ -n "$was" ] && cmp -s "$was/$file" "$state/current/$file"; then
       jq --arg n "$name" '.targets += [{name: $n, reloaded: false, ok: true}]' "$work/status.json" > "$work/s.new" && mv "$work/s.new" "$work/status.json"
       continue
@@ -212,7 +217,7 @@ case ${1:-} in
   status)
     [ -e "$state/status.json" ] || die "no switch yet"
     if [ "${2:-}" = --json ]; then cat "$state/status.json"
-    else jq -r '"\(.name) at \(.at)", (.targets[] | "  \(.name): \(if .ok | not then "FAILED: \(.error)" elif .reloaded then "reloaded" else "unchanged" end)")' "$state/status.json"; fi ;;
+    else jq -r '"\(.name) at \(.at)", (.targets[] | "  \(.name): \(if .ok | not then "FAILED: \(.error)" elif .reloaded then "reloaded" elif .copied then "copied" else "unchanged" end)")' "$state/status.json"; fi ;;
   show)
     [ -n "${2:-}" ] || die "usage: theme show <theme>"
     exists "$2" || die "no theme $2 (theme list)"

@@ -10,7 +10,8 @@ trap '[ -n "${KEEP_TMP:-}" ] || rm -rf "$t"' EXIT
 targets=$(grep -o '/nix/store/[^ }]*theme-targets.json' "$theme" | head -1)
 shipped=$(grep -o '/nix/store/[^ }]*-themes.json' "$theme" | head -1)
 jq --arg h "$t/home" 'map(if (.path | startswith("/")) then .path = ("~/abs" + .path) else . end)' "$targets" > "$t/targets.json"
-jq '.nord.apps.kitty.color1 = "#ff5555"
+# nord and rose: palettes kept for the tests (fixtures.json), not shipped
+jq --slurpfile f "$(dirname "$0")/fixtures.json" '. + $f[0] | .nord.apps.kitty.color1 = "#ff5555"
     | .mine = {label: "Mine", extends: "nord", palette: {bad: "mix(@bad,#ffffff,0.2)"}, apps: {kitty: {cursor: "@warn", colr1: "#000000"}}}
     | .loopa = {extends: "loopb"} | .loopb = {extends: "loopa"}
     | .badhex = {extends: "nord", apps: {kitty: {color2: "red"}}}' "$shipped" > "$t/themes.json"
@@ -50,7 +51,7 @@ echo 'error("boom")' > "$t/boom.jq"
 before=$(cur)
 check "failing filter: refused" '! TG=$t/broken.json th set rose 2> /dev/null'
 check "failing filter: current untouched" '[ "$(cur)" = "$before" ] && [ -z "$(find "$state/gen" -name "*.tmp")" ]'
-for p in blue forest graphite midnight paper; do KEEP=1 th set "$p" 2> /dev/null; done
+for p in mocha marin colorshift aero retro; do KEEP=1 th set "$p" 2> /dev/null; done
 check "gc: current, previous and 1 more" '[ "$(find "$state/gen" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 3 ]'
 th reset 2> /dev/null
 check "reset: the build's default" '[ -d "$state/current" ] && [ -f "$state/current/kitty.conf" ]'

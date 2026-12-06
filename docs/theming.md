@@ -23,7 +23,8 @@ shadow, kitty's font and opacity, the island's shape, glass and fonts, the deskt
 and fonts, the wallpaper). `theme slots <target>` lists them with their kind (colour, number or text). Every
 theme is a folder in the `themes` repo (config/themes): `themes/<name>/theme.json` (its palette, the look of
 every app, what it needs from nixpkgs) beside its own pictures; `modules/system/theme/looks.nix` installs what
-they all need. A theme's wallpaper, lock screen, login screen and profile picture (any of PNG, JPEG, WebP,
+they all need. Each one is complete: it names every look setting of every app (`tests/complete.js` there
+checks it), so switching never leaves the last theme's look behind. A theme's wallpaper, lock screen, login screen and profile picture (any of PNG, JPEG, WebP,
 GIF, AVIF, HEIC) and fastfetch's logo come with it; a lock picture it doesn't name is its wallpaper. The
 themes' wallpapers show in the island's picker.
 
@@ -59,8 +60,8 @@ its own with the `boot` target (`background`, `accent`, `text`, `logo`: a pictur
 
 ```sh
 theme list                 # the themes there are
-theme set nord             # switch (every app, the island included)
-theme show nord            # what nord resolves to: its palette and every app's tweaks
+theme set marin             # switch (every app, the island included)
+theme show marin            # what marin resolves to: its palette and every app's tweaks
 theme slots kitty          # what a theme may tweak in kitty
 theme validate             # resolve and render every theme without switching
 theme back                 # the theme before this one
@@ -79,20 +80,20 @@ still follows the theme) or `mix(a,b,t)` (t from 0 to 1, a and b any such value)
 2. **One app**: tweak only kitty, leaving Neovim and GTK alone.
 3. **One slot of one app**: kitty's `color1`, Hyprland's `active_border` (`theme slots` lists them all).
 
-### Example: kitty's red on Nord, in Nix
+### Example: kitty's red on Marin, in Nix
 
 In your user module (`modules/users/<you>/`), not a shared one:
 
 ```nix
-theme.themes.nord.apps.kitty.color1 = "#ff5555";
-theme.themes.nord.apps.kitty.cursor = "@warn";               # follows Nord's warn
-theme.themes.nord.apps.kitty.color8 = "mix(@surface,@text,0.35)";
+theme.themes.marin.apps.kitty.color1 = "#ff5555";
+theme.themes.marin.apps.kitty.cursor = "@warn";               # follows Marin's warn
+theme.themes.marin.apps.kitty.color8 = "mix(@surface,@text,0.35)";
 ```
 
 A name that is a preset tunes the preset; a new name makes a new theme:
 
 ```nix
-theme.themes.nord-soft = { label = "Nord, soft"; extends = "nord"; palette.bad = "mix(@bad,#ffffff,0.2)"; };
+theme.themes.marin-soft = { label = "Marin, soft"; extends = "marin"; palette.bad = "mix(@bad,#ffffff,0.2)"; };
 ```
 
 The build renders every theme through every app, so a bad value or a broken filter fails `rebuild`, not a
@@ -103,15 +104,15 @@ switch. A tweak for a slot that doesn't exist is a warning.
 ### Example: the same, as your own theme (no rebuild)
 
 ```sh
-theme new nord-mine --from nord        # ~/.local/share/theme/themes/nord-mine.json
-theme edit nord-mine                   # opens it in $EDITOR, then validates it
-theme set nord-mine
+theme new marin-mine --from marin        # ~/.local/share/theme/themes/marin-mine.json
+theme edit marin-mine                   # opens it in $EDITOR, then validates it
+theme set marin-mine
 ```
 
 ```json
 {
-  "label": "Nord (mine)",
-  "extends": "nord",
+  "label": "Marin (mine)",
+  "extends": "marin",
   "palette": { "bad": "#bf616a" },
   "apps": {
     "kitty": { "color1": "#ff5555", "cursor": "@warn", "color8": "mix(@surface,@text,0.35)" },

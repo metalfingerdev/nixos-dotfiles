@@ -18,6 +18,16 @@
       after = [ "graphical-session.target" ];
       wantedBy = [ "graphical-session.target" ];
       serviceConfig = {
+        # awww keeps every picture's decoded frames by its real path (a GIF's are hundreds of MB): those whose
+        # store path is gone (an older island, an old theme) can never be shown again
+        ExecStartPre = "-${pkgs.writeShellScript "awww-prune" ''
+          for f in "''${XDG_CACHE_HOME:-$HOME/.cache}"/awww/*/_nix_store_*; do
+            [ -e "$f" ] || continue
+            h=''${f##*/_nix_store_}
+            set -- /nix/store/"''${h:0:32}"-*
+            [ -e "$1" ] || rm -f -- "$f"
+          done
+        ''}";
         ExecStart = "${pkgs.awww}/bin/awww-daemon";
         Restart = "on-failure";
       };
