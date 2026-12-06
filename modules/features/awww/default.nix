@@ -17,6 +17,9 @@
       partOf = [ "graphical-session.target" ];
       after = [ "graphical-session.target" ];
       wantedBy = [ "graphical-session.target" ];
+      # the daemon restores the last picture by running `awww restore` through sh: without awww on the unit's
+      # PATH (NixOS gives user units a bare one) that failed, and every login started black until the island
+      path = [ pkgs.awww ];
       serviceConfig = {
         # awww keeps every picture's decoded frames by its real path (a GIF's are hundreds of MB): those whose
         # store path is gone (an older island, an old theme) can never be shown again
