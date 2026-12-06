@@ -29,6 +29,7 @@ load_themes() {
     jq -e 'type == "object"' "$f" > /dev/null 2>&1 || { echo "theme: $f is not a JSON object, skipped" >&2; continue; }
     jq --arg n "$n" --slurpfile u "$f" '.[$n] = ($u[0] + {user: true})' "$themes" > "$themes.new" && mv "$themes.new" "$themes"
   done
+  cp "$themes" "$work/own.json"   # before the tweaks: each theme's own roles, for theme list --json
   for f in "$tweakdir"/*.json; do
     [ -e "$f" ] || continue
     n=$(basename "$f" .json)
@@ -202,9 +203,14 @@ case ${1:-} in
   get) cat "$state/current/spec.json" 2> /dev/null || cat "$THEME_DEFAULT/spec.json" ;;
   list)
     if [ "${2:-}" = --json ]; then
-      jq '[to_entries[] | select(.key | startswith("_") | not)
-           | {name: .key, label: (.value.label // .key), extends: (.value.extends // null),
-              source: (if .value.user then "user" else "preset" end), tweaked: (.value.tweaked // false)}]' "$themes"
+      # roles: the theme's own (its chain's first, before any tweak), what the island recolours from
+      jq --slurpfile own "$work/own.json" '
+        def roles($n; $d): if $d > 8 then null else ($own[0][$n] // {}) as $t
+          | ($t.roles // (if $t.extends then roles($t.extends; $d + 1) else null end)) end;
+        [to_entries[] | select(.key | startswith("_") | not)
+         | {name: .key, label: (.value.label // .key), extends: (.value.extends // null),
+            source: (if .value.user then "user" else "preset" end), tweaked: (.value.tweaked // false),
+            roles: roles(.key; 0)}]' "$themes"
     else jq -r 'to_entries[] | select(.key | startswith("_") | not) | .key + (if .value.user then " (yours)" else "" end) + (if .value.tweaked then " (tweaked)" else "" end)' "$themes"; fi ;;
   new)
     [ -n "${2:-}" ] || die "usage: theme new <name> [--from <theme>]"
