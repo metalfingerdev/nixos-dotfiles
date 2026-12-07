@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How a Theme Reaches Every App</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; figures break out wider; the page wears the contract's neutral stock look */
+:root {
+  --bg: #f6f6f8; --panel: #ffffff; --line: #dcdce2; --fg: #1c1c21; --dim: #5d5d66;
+  --accent: #2f6fbf; --accent-soft: #e3ecf8; --warn: #9a6b12; --bad: #b9443a;
+  --display: "Instrument Sans", "Inter", system-ui, sans-serif;
+  --body: "Instrument Sans", "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #18181b; --panel: #232326; --line: #3a3a3f; --fg: #e6e6e9; --dim: #a1a1aa;
+  --accent: #6aa5ea; --accent-soft: #24324a; --warn: #e0b050; --bad: #e5675c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #18181b; --panel: #232326; --line: #3a3a3f; --fg: #e6e6e9; --dim: #a1a1aa;
+  --accent: #6aa5ea; --accent-soft: #24324a; --warn: #e0b050; --bad: #e5675c; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 4rem }
+.wrap { max-width: 980px; margin: 0 auto }
+.col { max-width: 68ch }
+header { padding-block: 3rem 1.5rem; border-bottom: 1px solid var(--line); margin-bottom: 2rem }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent) }
+h1 { font: 700 clamp(2rem, 5vw, 3rem)/1.1 var(--display); margin: .6rem 0 1rem; text-wrap: balance; letter-spacing: -.02em }
+h2 { font: 650 1.5rem/1.25 var(--display); margin: 3rem 0 .75rem; text-wrap: balance }
+h3 { font: 600 1.05rem/1.3 var(--display); margin: 1.5rem 0 .4rem }
+p { margin: .5rem 0 1rem }
+.lede { font-size: 1.15rem; color: var(--dim) }
+code { font: .88em var(--mono); background: var(--accent-soft); padding: .08em .35em; border-radius: 4px }
+figure { margin: 1.5rem 0 2rem }
+figcaption { color: var(--dim); font-size: .92rem; margin-top: .6rem; max-width: 72ch }
+.scroll { overflow-x: auto }
+svg.flow { width: 100%; min-width: 760px; height: auto; display: block; color: var(--fg) }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 1rem 0 }
+.kind { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 14px 16px; min-width: 0 }
+.kind b { font-family: var(--mono); font-weight: 500; color: var(--accent) }
+.kind p { margin: .3rem 0 0; font-size: .93rem; color: var(--dim) }
+/* the two mock desktops */
+.desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px }
+.desk { position: relative; aspect-ratio: 16 / 10; max-width: 100%; border-radius: 12px; overflow: hidden;
+  background: radial-gradient(circle at 20% 30%, #e0735a 0 18%, transparent 40%), radial-gradient(circle at 75% 70%, #3f7fd6 0 20%, transparent 45%),
+              radial-gradient(circle at 60% 20%, #e8c25a 0 10%, transparent 30%), linear-gradient(135deg, #2b2440, #13233b) }
+.desk .name { position: absolute; left: 10px; bottom: 8px; font: 600 13px var(--display); color: #fff; text-shadow: 0 1px 3px #0008 }
+.s { position: absolute; color: #fff; font: 500 10.5px/1.3 var(--mono); padding: 6px 8px; box-sizing: border-box }
+.s i { display: block; font-style: normal; opacity: .75 }
+.liquid { background: linear-gradient(160deg, #ffffff3a, #ffffff12 60%); backdrop-filter: blur(14px) saturate(1.6); -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  border: 1px solid #ffffff59; box-shadow: inset 0 1px 0 #ffffff70, 0 8px 22px #0006 }
+.blur { background: #1e1e24b8; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid #ffffff1f; box-shadow: 0 8px 22px #0006 }
+.translucent { background: #1e1e24a6; border: 1px solid #ffffff14 }
+.solid { background: #26262b; border: 1px solid #3a3a40; box-shadow: 0 6px 16px #0007 }
+.solid.light { background: #d9d6cf; color: #1b1b1b; border-color: #9b9b9b }
+.r0 { border-radius: 0 } .r { border-radius: 10px } .rr { border-radius: 16px }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: .92rem }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line) }
+th { font: 600 .8rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .05em; color: var(--dim) }
+td:first-child { font-weight: 600; white-space: nowrap }
+.tag { display: inline-block; font: 500 11px/1.6 var(--mono); padding: 0 6px; border-radius: 4px; margin: 1px 2px 1px 0; white-space: nowrap }
+.t-token { background: var(--accent-soft); color: var(--accent) }
+.t-exc { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn) }
+.t-repo { border: 1px solid var(--line); color: var(--dim) }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .88rem; color: var(--dim); margin: .5rem 0 1rem }
+.layers { display: grid; gap: 8px; margin: 1rem 0 }
+.layer { display: grid; grid-template-columns: 2.2rem 1fr; gap: 12px; align-items: start; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 12px 14px }
+.layer .n { font: 600 1.1rem var(--mono); color: var(--accent) }
+.layer p { margin: 0; color: var(--dim); font-size: .93rem }
+ul.rules { padding-left: 1.2rem } ul.rules li { margin: .4rem 0 }
+@media (prefers-reduced-motion: no-preference) { .desk .s { transition: transform .3s ease } .desk:hover .s.lift { transform: translateY(-2px) } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">nixos-dotfiles · theming contract</div>
+  <h1>How a theme reaches every app</h1>
+  <p class="lede col">One theme file sets the look of the whole desktop: colours, fonts, corners, motion, and what every surface is made of. This page shows the path a switch takes, the materials idea, and who owns each setting. The written rules are <code>docs/theming-contract.md</code>.</p>
+</header>
+
+<section class="col">
+  <h2>What a theme is</h2>
+  <p>A theme is a folder in the themes repo: <code>theme.json</code> beside its own pictures. Its <code>roles</code> are the palette (14 colours and <code>dark</code>). Its <code>tokens</code> are every value several apps share: fonts, cursor, icons, GTK theme, corner radius, gaps, shadow, motion, pictures, and its materials. Its <code>apps</code> hold the few values only one app needs, like kitty's 16 terminal colours.</p>
+  <p>A value is set once. The UI font is named in <code>tokens.type.ui</code>, and GTK, Qt, the island and the login screen all take it from there.</p>
+</section>
+
+<h2>What happens when you switch</h2>
+<figure>
+  <div class="scroll">
+  <svg class="flow" viewBox="0 0 980 330" role="img" aria-label="A switch loads three layers of theme data, resolves them into a palette and tokens, renders every app's file into a new generation, points current at it, and the apps follow live, at next start or at next login. A bad value or failing app stops the switch before anything changes.">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+      <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c8574c"/></marker>
+    </defs>
+    <g font-family="JetBrains Mono, monospace" font-size="12" fill="currentColor">
+      <!-- layers -->
+      <text x="20" y="28" font-weight="600" font-size="11" opacity=".7">LOAD · last wins</text>
+      <rect x="20" y="40" width="170" height="40" rx="7" fill="none" stroke="currentColor" opacity=".5"/>
+      <text x="105" y="65" text-anchor="middle">theme.json (repo)</text>
+      <rect x="20" y="90" width="170" height="40" rx="7" fill="none" stroke="currentColor" opacity=".5"/>
+      <text x="105" y="115" text-anchor="middle">theme.themes (Nix)</text>
+      <rect x="20" y="140" width="170" height="40" rx="7" fill="none" stroke="currentColor" opacity=".5"/>
+      <text x="105" y="165" text-anchor="middle">your tweaks file</text>
+      <line x1="190" y1="110" x2="238" y2="110" stroke="currentColor" marker-end="url(#ah)"/>
+      <!-- resolve -->
+      <text x="242" y="28" font-weight="600" font-size="11" opacity=".7">RESOLVE</text>
+      <rect x="242" y="70" width="170" height="80" rx="7" fill="none" stroke="currentColor"/>
+      <text x="327" y="96" text-anchor="middle">extends, @role,</text>
+      <text x="327" y="114" text-anchor="middle">mix(), type checks</text>
+      <text x="327" y="136" text-anchor="middle" opacity=".7">→ roles + tokens</text>
+      <line x1="412" y1="110" x2="460" y2="110" stroke="currentColor" marker-end="url(#ah)"/>
+      <!-- render -->
+      <text x="464" y="28" font-weight="600" font-size="11" opacity=".7">RENDER</text>
+      <rect x="464" y="70" width="150" height="80" rx="7" fill="none" stroke="currentColor"/>
+      <text x="539" y="96" text-anchor="middle">every app's</text>
+      <text x="539" y="114" text-anchor="middle">filter → its file</text>
+      <text x="539" y="136" text-anchor="middle" opacity=".7">gen/&lt;hash&gt;/</text>
+      <line x1="614" y1="110" x2="662" y2="110" stroke="currentColor" marker-end="url(#ah)"/>
+      <!-- activate -->
+      <text x="666" y="28" font-weight="600" font-size="11" opacity=".7">ACTIVATE</text>
+      <rect x="666" y="70" width="120" height="80" rx="7" fill="none" stroke="#4a90e2" stroke-width="1.6"/>
+      <text x="726" y="96" text-anchor="middle">current →</text>
+      <text x="726" y="114" text-anchor="middle">new gen</text>
+      <text x="726" y="136" text-anchor="middle" opacity=".7">old = previous</text>
+      <!-- apps -->
+      <line x1="786" y1="95" x2="826" y2="62" stroke="currentColor" marker-end="url(#ah)"/>
+      <line x1="786" y1="110" x2="826" y2="110" stroke="currentColor" marker-end="url(#ah)"/>
+      <line x1="786" y1="125" x2="826" y2="158" stroke="currentColor" marker-end="url(#ah)"/>
+      <text x="832" y="56">live</text>
+      <text x="832" y="71" font-size="10.5" opacity=".7">kitty, Hyprland,</text>
+      <text x="832" y="84" font-size="10.5" opacity=".7">island, nvim, GTK 4</text>
+      <text x="832" y="114">next start</text>
+      <text x="832" y="128" font-size="10.5" opacity=".7">GTK 3, Qt, fastfetch</text>
+      <text x="832" y="162">next login</text>
+      <text x="832" y="176" font-size="10.5" opacity=".7">the login screen</text>
+      <!-- failure path -->
+      <line x1="327" y1="150" x2="327" y2="236" stroke="#c8574c" stroke-dasharray="4 3" marker-end="url(#ahb)"/>
+      <line x1="539" y1="150" x2="539" y2="236" stroke="#c8574c" stroke-dasharray="4 3" marker-end="url(#ahb)"/>
+      <text x="327" y="200" text-anchor="end" dx="-8" font-size="10.5" fill="#c8574c">bad value</text>
+      <text x="539" y="200" text-anchor="end" dx="-8" font-size="10.5" fill="#c8574c">app fails</text>
+      <rect x="242" y="240" width="372" height="40" rx="7" fill="none" stroke="#c8574c"/>
+      <text x="428" y="265" text-anchor="middle" fill="#c8574c">stop: current untouched, nothing changes</text>
+      <!-- refresh -->
+      <path d="M726 150 V300 H70 V188" fill="none" stroke="currentColor" stroke-dasharray="2 4" opacity=".55" marker-end="url(#ah)"/>
+      <text x="400" y="318" text-anchor="middle" font-size="10.5" opacity=".7">at login: theme refresh re-renders if the build changed since</text>
+    </g>
+  </svg>
+  </div>
+  <figcaption>A switch is all or nothing. Everything is resolved and rendered into a new generation first; only then does <code>current</code> move to it, and each app whose file changed reloads. A bad value or a failing app stops the switch before <code>current</code> moves, so the desktop never ends up half-switched.</figcaption>
+</figure>
+
+<section class="col">
+  <h2>Materials and surfaces</h2>
+  <p>After Apple's materials, but freer. A theme names a few materials and gives every surface one. Apps never pick their own: they draw the one assigned.</p>
+</section>
+<div class="kinds">
+  <div class="kind"><b>solid</b><p>Opaque and matte. Nothing shows through.</p></div>
+  <div class="kind"><b>translucent</b><p>See-through at an opacity, no blur.</p></div>
+  <div class="kind"><b>blur</b><p>See-through with Hyprland's blur behind. One blur amount for the whole desktop.</p></div>
+  <div class="kind"><b>liquid</b><p>Liquid glass (hyprglass), with a preset and tint. Separate settings for windows and the island.</p></div>
+</div>
+
+<figure>
+  <div class="desks">
+    <div class="desk" role="img" aria-label="A glassy theme: island and windows in liquid glass, island cards frosted, terminal translucent, rounded corners.">
+      <div class="s liquid rr lift" style="left:32%;top:5%;width:36%;height:13%">island <i>liquid</i></div>
+      <div class="s blur r" style="left:36%;top:22%;width:28%;height:14%">cards <i>blur</i></div>
+      <div class="s liquid rr" style="left:5%;top:30%;width:42%;height:52%">window <i>liquid</i></div>
+      <div class="s translucent rr" style="left:52%;top:42%;width:42%;height:42%">terminal <i>translucent</i></div>
+      <div class="name">a glassy theme · radius 16</div>
+    </div>
+    <div class="desk" role="img" aria-label="A flat theme: island and cards solid matte, windows with plain blur, terminal solid, square corners.">
+      <div class="s solid light r0 lift" style="left:32%;top:5%;width:36%;height:13%">island <i>solid</i></div>
+      <div class="s solid light r0" style="left:36%;top:22%;width:28%;height:14%">cards <i>solid</i></div>
+      <div class="s blur r0" style="left:5%;top:30%;width:42%;height:52%">window <i>blur</i></div>
+      <div class="s solid r0" style="left:52%;top:42%;width:42%;height:42%">terminal <i>solid</i></div>
+      <div class="name">a flat theme · radius 0</div>
+    </div>
+  </div>
+  <figcaption>The same five surfaces under two themes. Nothing in the apps differs between them: only <code>surfaces</code> (which material each surface gets) and <code>shape.radius</code> changed in <code>theme.json</code>. The lock and login screens are surfaces too. A surface given a kind it can't draw uses the next one down: liquid → blur → translucent → solid.</figcaption>
+</figure>
+
+<h2>Who owns each setting</h2>
+<div class="legend"><span><span class="tag t-token">token</span> the theme, once for every app</span><span><span class="tag t-exc">exception</span> the theme, for this app only</span><span><span class="tag t-repo">repo</span> the app's own repo; the theme never touches it</span></div>
+<div class="scroll">
+<table>
+  <thead><tr><th>App</th><th>Takes from the theme</th><th>Keeps for itself</th></tr></thead>
+  <tbody>
+    <tr><td>kitty</td><td><span class="tag t-token">roles</span><span class="tag t-token">type.mono</span><span class="tag t-token">type.terminalSize</span><span class="tag t-token">surfaces.terminal</span><span class="tag t-exc">16 ANSI + UI colours</span></td><td><span class="tag t-repo">cursor shape</span><span class="tag t-repo">padding</span><span class="tag t-repo">tab bar</span></td></tr>
+    <tr><td>Terminal tools</td><td>kitty's ANSI colours (yazi, bat, btop, zsh, the prompt)</td><td><span class="tag t-repo">everything else</span></td></tr>
+    <tr><td>Hyprland</td><td><span class="tag t-token">roles</span><span class="tag t-token">shape</span><span class="tag t-token">space</span><span class="tag t-token">shadow</span><span class="tag t-token">motion</span><span class="tag t-token">surfaces.windows*</span><span class="tag t-token">cursor</span><span class="tag t-exc">border colours</span></td><td><span class="tag t-repo">binds</span><span class="tag t-repo">rules</span><span class="tag t-repo">layout</span><span class="tag t-repo">blur fine-tuning</span></td></tr>
+    <tr><td>Island</td><td><span class="tag t-token">roles</span><span class="tag t-token">type</span><span class="tag t-token">shape.radius</span><span class="tag t-token">motion</span><span class="tag t-token">surfaces.island</span><span class="tag t-token">surfaces.cards</span><span class="tag t-token">pictures</span></td><td><span class="tag t-repo">views</span><span class="tag t-repo">icon font</span><span class="tag t-repo">privacy dot colours</span></td></tr>
+    <tr><td>Lock, login</td><td><span class="tag t-token">roles</span><span class="tag t-token">type.ui</span><span class="tag t-token">cursor</span><span class="tag t-token">motion</span><span class="tag t-token">surfaces.lock</span><span class="tag t-token">surfaces.greeter</span><span class="tag t-token">pictures</span></td><td><span class="tag t-repo">layout</span><span class="tag t-repo">clock face</span></td></tr>
+    <tr><td>GTK</td><td><span class="tag t-token">gtk</span><span class="tag t-token">icons</span><span class="tag t-token">cursor</span><span class="tag t-token">type</span><span class="tag t-token">roles</span><span class="tag t-exc">libadwaita colours</span></td><td>—</td></tr>
+    <tr><td>Qt</td><td><span class="tag t-token">roles</span><span class="tag t-token">type</span><span class="tag t-token">icons</span><span class="tag t-exc">Kvantum colours</span></td><td>—</td></tr>
+    <tr><td>Neovim</td><td><span class="tag t-token">roles</span><span class="tag t-token">shape.radius</span><span class="tag t-token">surfaces.terminal</span><span class="tag t-exc">its colours</span></td><td><span class="tag t-repo">plugins</span><span class="tag t-repo">statusline</span></td></tr>
+    <tr><td>VS Code</td><td><span class="tag t-token">roles</span><span class="tag t-exc">workbench colours</span></td><td><span class="tag t-repo">editor settings</span></td></tr>
+    <tr><td>Wallpaper, fastfetch</td><td><span class="tag t-token">pictures.wallpaper</span><span class="tag t-token">pictures.logo</span></td><td><span class="tag t-repo">transition</span><span class="tag t-repo">modules shown</span></td></tr>
+    <tr><td>Boot splash, menu</td><td>nothing: built into the boot image, neutral by design</td><td><span class="tag t-repo">everything</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<section class="col">
+  <h2>How an app loads its look</h2>
+  <p>Every app loads its own base first and the theme's file last, so the theme wins wherever it speaks.</p>
+  <div class="layers">
+    <div class="layer"><span class="n">1</span><div><b>The repo's neutral stock base</b><p>Plain greys, one blue, Inter and JetBrains Mono, modest corners. The same in every repo, so a checkout works without the flake, and a value the theme failed to reach is easy to spot.</p></div></div>
+    <div class="layer"><span class="n">2</span><div><b>The build's default theme</b><p>Rendered at build time (Mocha now). It also sets the fixed system defaults: GTK settings, dconf, the cursor at login.</p></div></div>
+    <div class="layer"><span class="n">3</span><div><b>The current generation</b><p><code>~/.local/state/theme/current/</code>: the last theme you switched to, with your tweaks. Wins over everything above.</p></div></div>
+  </div>
+
+  <h2>Rules</h2>
+  <ul class="rules">
+    <li>A theme sets every token and holds every file it uses in its own folder.</li>
+    <li>An app reads tokens, never another app's settings. A value two apps need is a token.</li>
+    <li>An app never decides a look the theme owns: no hard-coded colour, font, corner, gap, material or duration outside its stock base.</li>
+    <li>A new app gets a target, a row in the ownership table, and stock values.</li>
+    <li>A new token gets a stock value, a value in every theme, and its readers named.</li>
+  </ul>
+</section>
+</div>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # The theming contract
 
-[Docs](README.md) · [Theming](theming.md) (using it) · [ADR 0005](adr/0005-tokens-and-materials.md) (why)
+[Docs](README.md) · [Theming](theming.md) (using it) · [ADR 0005](adr/0005-tokens-and-materials.md) (why) · [the explainer page](theming-explainer.html) (open it in a browser)
 
 How a theme reaches every app, who owns each look setting, and the rules every repo and every theme follow.
 When an app, a theme or this file disagree, this file is right and the other is a bug.
