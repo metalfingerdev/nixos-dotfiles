@@ -11,6 +11,8 @@ def num: if . == (. | floor) then tostring else (. * 1000 | round / 1000 | tostr
 def hyprblur: { size: (. * 16 | round), passes: ([1, (1 + . * 3 | round)] | max) };
 def glassblur: { strength: (. * 4 * 100 | round / 100), iterations: ([1, (1 + . * 4 | round)] | max) };
 def glasstint($m): "0x\($m.tint | c::bare)\($m.tintAlpha * 255 | round | byte)";
+# a material's own glass settings as Lua fields: numbers and switches as they are, colours as 0xRRGGBBAA
+def glassfields($m): $m.glass | to_entries | map(", \(.key) = \(.value | if type == "string" then "0x" + .[1:7] + (.[7:9] | if . == "" then "ff" else . end) else tostring end)") | join("");
 $tokens as $k | $k.surfaces as $s
 | t("shadow_alpha"; $k.shadow.alpha) as $alpha
 # Hyprland's plain blur is one for the desktop: the windows' material's, else the island's if it is `blur`
@@ -61,8 +63,8 @@ hl.env(\"XCURSOR_SIZE\", \"\($k.cursor.size)\"); hl.env(\"HYPRCURSOR_SIZE\", \"\
 -- layer when its is; presets of the theme's on top of the material's own look
 if hl.plugin.hyprglass then
     local hg = hl.plugin.hyprglass
-    hg.preset(\"theme_windows\", { inherits = \"\(($s.windows | if .kind == "liquid" then .preset else "pomme" end))\", blur_strength = \($s.windows.blur | glassblur | .strength), blur_iterations = \($s.windows.blur | glassblur | .iterations)\(if $s.windows.tintAlpha > 0 then ", tint_color = \(glasstint($s.windows))" else "" end) })
-    hg.preset(\"theme_island\", { inherits = \"\(($s.island | if .kind == "liquid" then .preset else "pomme" end))\", blur_strength = \($s.island.blur | glassblur | .strength), blur_iterations = \($s.island.blur | glassblur | .iterations), tint_color = \(glasstint($s.island)) })
+    hg.preset(\"theme_windows\", { inherits = \"\(($s.windows | if .kind == "liquid" then .preset else "pomme" end))\", blur_strength = \($s.windows.blur | glassblur | .strength), blur_iterations = \($s.windows.blur | glassblur | .iterations)\(if $s.windows.tintAlpha > 0 then ", tint_color = \(glasstint($s.windows))" else "" end)\(glassfields($s.windows)) })
+    hg.preset(\"theme_island\", { inherits = \"\(($s.island | if .kind == "liquid" then .preset else "pomme" end))\", blur_strength = \($s.island.blur | glassblur | .strength), blur_iterations = \($s.island.blur | glassblur | .iterations), tint_color = \(glasstint($s.island))\(glassfields($s.island)) })
     hg.config({ enabled = \($glassWindows), default_preset = \"theme_windows\", default_theme = \"\(if .dark then "dark" else "light" end)\", layers = { enabled = \($glassIsland) } })
     hg.layer(\"glass:island\", \(if $glassIsland then "{ preset = \"theme_island\", mask_mode = \"contour\", mask_threshold = 0.01 }" else "{ exclude = true }" end))
 end"

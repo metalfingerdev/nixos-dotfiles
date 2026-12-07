@@ -62,7 +62,7 @@ A **material** is what a surface is made of:
 | `solid` | opaque, matte | — |
 | `translucent` | see-through, no blur | `opacity` |
 | `blur` | see-through with Hyprland's blur behind | `opacity`, `blur` (0–1) |
-| `liquid` | liquid glass (the hyprglass plugin) | `opacity`, `preset`, `tint`, `tintAlpha`, `blur` |
+| `liquid` | liquid glass (the hyprglass plugin) | `opacity`, `preset`, `tint`, `tintAlpha`, `blur`, and `glass`: hyprglass's own fine-tuning (`refraction_strength`, `fresnel_strength`, `specular_strength`, ...), numbers, switches or `#colours` |
 
 A **surface** is a part of the desktop a theme assigns a material to:
 

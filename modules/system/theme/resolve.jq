@@ -61,7 +61,12 @@ def material($m; $palette; $where):
       blur: ($m.blur // 0 | checked("number"; "\($where).blur")),
       tint: (($m.tint // "@surface") | value($palette; "\($where).tint")),
       tintAlpha: ($m.tintAlpha // 0 | checked("number"; "\($where).tintAlpha")),
-      preset: ($m.preset // "pomme" | checked("text"; "\($where).preset")) };
+      preset: ($m.preset // "pomme" | checked("text"; "\($where).preset")),
+      # liquid glass's own fine-tuning (hyprglass's settings: refraction, edge glow, highlight...), each a
+      # number, a switch or a colour; handed to the material's glass preset as it is
+      glass: ($m.glass // {} | if type != "object" then error("\($where).glass: \(tojson) is not a table")
+        else with_entries(.value |= (if type == "number" or type == "boolean" or (type == "string" and test("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")) then .
+          else error("\($where).glass: \(tojson) is not a number, a switch or a #colour") end)) end) };
 # A theme's tokens, every one present and of its kind, materials completed, each surface the material it gets
 def tokens($t; $palette; $where):
   reduce (token_kinds | to_entries[]) as $e ($t;

@@ -116,6 +116,11 @@ m=$(th get | jq -r .tokens.surfaces.windows.name)
 th tweak "{\"tokens\": {\"materials\": {\"$m\": {\"opacity\": 0.7}}}}" 2> /dev/null
 check "tweak: a material (the island's glass sliders), for Hyprland and the island alike" 'grep -q "active_opacity = 0.7," "$state/current/hyprland.lua" && [ "$(jq -r ".values[\"glass.activeOpacity\"]" "$state/current/island.json")" = 0.7 ] && [ "$(jq -r ".slots[\"glass.activeOpacity\"]" "$state/current/island.json")" = "tokens.materials.$m.opacity" ]'
 th tweak --clear nord 2> /dev/null
+g=$(th get | jq -r .tokens.surfaces.windows.name)
+th tweak "{\"tokens\": {\"materials\": {\"$g\": {\"glass\": {\"refraction_strength\": 2.5, \"fresnel_color\": \"#336699\"}}}}}" 2> /dev/null
+check "glass: a material's fine-tuning reaches its preset" 'grep "theme_windows" "$state/current/hyprland.lua" | grep -q "refraction_strength = 2.5, fresnel_color = 0x336699ff"'
+check "glass: a value that isn't a number, switch or colour is refused" '! th tweak "{\"tokens\": {\"materials\": {\"$g\": {\"glass\": {\"x\": [1]}}}}}" 2> /dev/null'
+th tweak --clear nord 2> /dev/null
 # refresh: a generation from another build is rendered again, one from this build left alone
 gen=$(readlink -f "$state/current")
 th refresh 2> "$t/err"
