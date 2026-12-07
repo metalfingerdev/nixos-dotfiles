@@ -64,6 +64,18 @@ _Avoid_: plugin, hook
 One complete, immutable rendering of every **Theme target** for one resolved **Theme**; switching activates one.
 _Avoid_: snapshot, build, version
 
+**Token**:
+A value a **Theme** sets once for every app that needs it (a font, the cursor, the corner radius, a **Material**); `tokens` in theme.json (docs/theming-contract.md).
+_Avoid_: variable, global setting
+
+**Material**:
+What a **Surface** is made of: `solid`, `translucent`, `blur` or `liquid` (glass), with its opacity, blur and tint; named in a **Theme**.
+_Avoid_: effect, style
+
+**Surface**:
+A part of the desktop a **Theme** assigns a **Material** to: windows, inactive windows, the island, its cards, the terminal, the lock and login screens.
+_Avoid_: layer (Hyprland's word for something else), panel
+
 **Theme target**:
 A **Feature**'s share of the theme: how a **Palette** becomes the colour file its app reads, where the app reads it, and how a running app takes a new one.
 _Avoid_: template, theme hook

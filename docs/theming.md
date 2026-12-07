@@ -6,7 +6,8 @@ Every themed app (kitty and the terminal tools that use its colours, Hyprland, N
 island, the lock and login screens, the wallpaper, the boot splash) takes its colours and look from one theme.
 The `theme` command decides which; the island's picker runs it, and shows what it applied. How it works:
 [ADR 0002](adr/0002-theming.md), [ADR 0003](adr/0003-theme-specs-and-generations.md),
-[ADR 0004](adr/0004-the-engine-decides.md).
+[ADR 0004](adr/0004-the-engine-decides.md). The rules every app and theme follow: the
+[theming contract](theming-contract.md).
 
 ## The looks
 
