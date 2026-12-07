@@ -150,7 +150,14 @@ reach that setting.
 | motion | curve [0.25, 0.1, 0.25, 1], 250 ms, `slide` |
 | materials | `solid` everywhere except `windows` and `windowsInactive`: `blur` 0.3, opacity 0.95 |
 
-## 8. Rules
+## 8. Light and dark
+
+A look's other side (light or dark) is a theme of its own that `extends` the look and names it in `variantOf`.
+It sets only what differs: its palette, the GTK theme and icons where the look has both, and `null` for an
+exception of the look it must not inherit (`"apps": { "kitty": null }`: a dark terminal on a light side). Apps
+see an ordinary theme; the island pairs them (`theme list --json` gives each its `pair`).
+
+## 9. Rules
 
 - **A theme is complete**: it sets every token (`tests/complete.js` in the themes repo) and holds every file it
   uses in its own folder.

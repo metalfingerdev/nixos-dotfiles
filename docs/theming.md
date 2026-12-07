@@ -19,6 +19,11 @@ The `theme` command decides which; the island's picker runs it, and shows what i
 | `aero` | diinki's Frutiger Aero: diinki-aero GTK, Crystal Remix icons, glossy glass, light blue |
 | `retro` | diinki's linux-retroism: Classic Platinum GTK, Retroism icons, Charcoal and Monaco, square, a dark terminal |
 
+Each look has another side, light or dark: `latte` (Mocha's: Catppuccin Latte), `marin-light`, `colorshift-light`,
+`aero-dark` and `retro-dark`. A side `extends` its look and names it in `variantOf`, changing only what differs (the
+palette, the GTK theme and icons where the look has both, `null` to drop a dark-only exception). The island's
+picker shows the five looks; its Dark theme tile turns the current one to its other side.
+
 A theme changes more than colours: every target has slots for its look too (Hyprland's rounding, gaps and
 shadow, kitty's font and opacity, the island's shape, glass and fonts, the desktop's GTK theme, icons, cursor
 and fonts, the wallpaper). `theme slots <target>` lists them with their kind (colour, number or text). Every

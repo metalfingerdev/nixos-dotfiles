@@ -258,9 +258,14 @@ case ${1:-} in
       jq --slurpfile own "$work/own.json" '
         def roles($n; $d): if $d > 8 then null else ($own[0][$n] // {}) as $t
           | ($t.roles // (if $t.extends then roles($t.extends; $d + 1) else null end)) end;
-        [to_entries[] | select(.key | startswith("_") | not)
+        # variantOf: the look a theme is the other side of (light or dark); pair: that other side, either way
+        . as $all
+        | [to_entries[] | select(.key | startswith("_") | not)
+         | .key as $n
          | {name: .key, label: (.value.label // .key), extends: (.value.extends // null),
             source: (if .value.user then "user" else "preset" end), tweaked: (.value.tweaked // false),
+            variantOf: (.value.variantOf // null),
+            pair: (.value.variantOf // ([$all | to_entries[] | select(.value.variantOf == $n) | .key] | first)),
             roles: roles(.key; 0)}]' "$themes"
     else jq -r 'to_entries[] | select(.key | startswith("_") | not) | .key + (if .value.user then " (yours)" else "" end) + (if .value.tweaked then " (tweaked)" else "" end)' "$themes"; fi ;;
   new)

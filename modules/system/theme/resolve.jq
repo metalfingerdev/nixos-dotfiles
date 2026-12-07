@@ -100,7 +100,10 @@ def resolve($themes; $payload; $types; $default):
   | reduce ($ch[] as $t | $themes[$t].palette // {} | to_entries[] | . + {theme: $t}) as $o ($base;
       . as $p | .[$o.key] = ($o.value | value($p; "theme \($o.theme): palette.\($o.key)")))
   | . as $palette
-  | (reduce ($ch[] | $themes[.].apps // {}) as $a ({}; . * $a)) as $apps
+  # a null drops what the theme it extends set: one slot, or an app's every exception (a light partner
+  # of a look with a dark terminal drops its colours)
+  | (reduce ($ch[] | $themes[.].apps // {}) as $a ({}; . * $a)
+     | with_entries(select(.value != null) | .value |= with_entries(select(.value != null)))) as $apps
   # tokens base to leaf; a palette sent without a theme takes the default theme's
   | ([$ch[] | $themes[.].tokens // empty]
      | if length > 0 then . elif $default != "" and $themes[$default] then [chain($themes; $default)[] | $themes[.].tokens // empty] else [] end

@@ -19,6 +19,7 @@ jq --slurpfile f "$(dirname "$0")/fixtures.json" '. + $f[0] | .nord.tokens = .mo
     | .ownroles = {extends: "nord", roles: (.rose.roles)}
     | .badtoken = {extends: "nord", tokens: {shape: {radius: "big"}}}
     | .nomaterial = {extends: "nord", tokens: {surfaces: {island: "nothing"}}}
+    | .nordlight = {extends: "nord", variantOf: "nord", roles: (.nord.roles + {dark: false, surface: "#f5f6f8", text: "#2e3440"}), apps: {kitty: {color1: null}}}
     | .liquidcards = {extends: "nord", tokens: {materials: {g: {kind: "liquid", opacity: 0.7}}, surfaces: {cards: "g", terminal: "g"}}}' "$shipped" > "$t/themes.json"
 chmod 444 "$t/themes.json"   # read-only, as the store's is
 state=$t/home/.local/state/theme
@@ -121,6 +122,10 @@ th tweak "{\"tokens\": {\"materials\": {\"$g\": {\"glass\": {\"refraction_streng
 check "glass: a material's fine-tuning reaches its preset" 'grep "theme_windows" "$state/current/hyprland.lua" | grep -q "refraction_strength = 2.5, fresnel_color = 0x336699ff"'
 check "glass: a value that isn't a number, switch or colour is refused" '! th tweak "{\"tokens\": {\"materials\": {\"$g\": {\"glass\": {\"x\": [1]}}}}}" 2> /dev/null'
 th tweak --clear nord 2> /dev/null
+# light and dark partners
+th set nordlight 2> /dev/null
+check "partner: a null drops what its look set (nord's color1)" '! grep -qx "color1 #ff5555" "$state/current/kitty.conf"'
+check "partner: theme list names the pair both ways" '[ "$(th list --json | jq -r ".[] | select(.name == \"nord\") | .pair")" = nordlight ] && [ "$(th list --json | jq -r ".[] | select(.name == \"nordlight\") | .pair")" = nord ]'
 # refresh: a generation from another build is rendered again, one from this build left alone
 gen=$(readlink -f "$state/current")
 th refresh 2> "$t/err"
