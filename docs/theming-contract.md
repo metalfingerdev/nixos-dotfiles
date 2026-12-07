@@ -98,6 +98,11 @@ sets `island` and `cards` to `matte`, `windows` to `frost`, `terminal` to `matte
 | fastfetch | `pictures.logo` | — | which modules it shows |
 | Boot splash, boot menu | none: in the boot image, outside the theme | — | everything (neutral) |
 
+A change made in an app's own settings to something the theme owns goes back into the theme as a tweak,
+to that setting's owner: the island's glass sliders edit the theme's materials (`tokens.materials.<name>`),
+the lock's softness the lock material's `blur`, so every app using that material follows. A setting only the
+island has (its corners, its text size) goes back as the island's exception (`apps.island.<slot>`).
+
 ## 5. What happens on a switch
 
 1. `theme set <name>` (the island's picker runs the same).

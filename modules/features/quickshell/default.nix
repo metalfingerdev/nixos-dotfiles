@@ -18,7 +18,7 @@
         slots = {
           style = "text"; roundness = "number"; opacity = "number"; surfaceAlpha = "number"; shadow = "number";
           font = "text"; mono = "text"; liquidGlass = "text"; glassPreset = "text"; windowBlur = "number";
-          islandBlur = "number"; activeOpacity = "number"; inactiveOpacity = "number";
+          islandBlur = "number"; activeOpacity = "number"; inactiveOpacity = "number"; typeScale = "number";
         };
         reload = "quickshell ipc call theme changed";
         always = true;   # it reads the palette, pictures and wallpaper too

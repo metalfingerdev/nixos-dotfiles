@@ -112,6 +112,10 @@ th set nord 2> /dev/null
 th tweak '{"tokens": {"shape": {"radius": 3}}}' 2> /dev/null
 check "tweak: a token, for every app (Hyprland's rounding)" 'grep -q "rounding = 3," "$state/current/hyprland.lua"'
 th tweak --clear nord 2> /dev/null
+m=$(th get | jq -r .tokens.surfaces.windows.name)
+th tweak "{\"tokens\": {\"materials\": {\"$m\": {\"opacity\": 0.7}}}}" 2> /dev/null
+check "tweak: a material (the island's glass sliders), for Hyprland and the island alike" 'grep -q "active_opacity = 0.7," "$state/current/hyprland.lua" && [ "$(jq -r ".values[\"glass.activeOpacity\"]" "$state/current/island.json")" = 0.7 ] && [ "$(jq -r ".slots[\"glass.activeOpacity\"]" "$state/current/island.json")" = "tokens.materials.$m.opacity" ]'
+th tweak --clear nord 2> /dev/null
 # refresh: a generation from another build is rendered again, one from this build left alone
 gen=$(readlink -f "$state/current")
 th refresh 2> "$t/err"
