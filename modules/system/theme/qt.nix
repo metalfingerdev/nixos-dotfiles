@@ -9,13 +9,17 @@
   flake.modules.nixos.qt = { config, lib, pkgs, ... }:
     let
       ini = lib.generators.toINI { };
+      # the fonts: the default theme's (its tokens; Qt reads these at app start, so they follow the build's
+      # default, not a live switch)
+      type = config.theme.defaultTokens.type;
+      ui = "${type.ui},${toString type.uiSize}"; mono = "${type.mono},${toString type.monoSize}";
       qt6ct = pkgs.writeText "qt6ct.conf" (ini {
         Appearance = { style = "kvantum"; custom_palette = false; color_scheme_path = ""; standard_dialogs = "default"; };
-        Fonts = { general = "Inter,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; fixed = "JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; };
+        Fonts = { general = "${ui},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; fixed = "${mono},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; };
       });
       qt5ct = pkgs.writeText "qt5ct.conf" (ini {
         Appearance = { style = "kvantum"; custom_palette = false; color_scheme_path = ""; standard_dialogs = "default"; };
-        Fonts = { general = "Inter,11,-1,5,50,0,0,0,0,0"; fixed = "JetBrains Mono,10,-1,5,50,0,0,0,0,0"; };
+        Fonts = { general = "${ui},-1,5,50,0,0,0,0,0"; fixed = "${mono},-1,5,50,0,0,0,0,0"; };
       });
       island = pkgs.runCommand "kvantum-island" { } ''
         install -D ${config.theme.default}/share/theme/default/kvantum.kvconfig $out/share/Kvantum/Island/Island.kvconfig
@@ -35,6 +39,9 @@
           "tooltip.text.color" "highlight.text.color" "link.color" "link.visited.color"
         ];
       };
+      # qt6ct for Qt 6 apps (what the session used; the hypr repo's env.lua set it until it moved here, its one
+      # owner): NixOS's qt5ct choice installs both and names qt5ct
+      environment.variables.QT_QPA_PLATFORMTHEME = lib.mkForce "qt6ct";
       qt = {
         enable = true;
         platformTheme = "qt5ct";

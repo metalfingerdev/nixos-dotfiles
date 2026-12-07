@@ -238,7 +238,7 @@ case ${1:-} in
     [ -n "${2:-}" ] || die "usage: theme show <theme>"
     exists "$2" || die "no theme $2 (theme list)"
     payload_of "$2"
-    theme-engine resolve "$themes" "$work/payload.json" "$targets" | jq '{name, label, chain, palette, tweaks}' ;;
+    theme-engine resolve "$themes" "$work/payload.json" "$targets" | jq '{name, label, chain, palette, tokens, tweaks}' ;;
   slots)
     if [ -n "${2:-}" ]; then jq -r --arg n "$2" '.[] | select(.name == $n) | .slots | to_entries[] | "\(.key) (\(.value))"' "$targets"
     else jq -r '.[] | "\(.name): \(.slots | keys_unsorted | join(" "))"' "$targets"; fi ;;
