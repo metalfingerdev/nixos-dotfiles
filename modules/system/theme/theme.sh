@@ -96,6 +96,7 @@ generation() {
   mkdir -p "$state/gen"
   if [ -d "$state/gen/$hash" ]; then
     note "generation $hash is rendered already, reusing it"
+    echo "$build" > "$state/gen/$hash/build"
   else
     rm -rf "$state/gen/$hash.tmp"
     if ! theme-engine render "$targets" "$work/spec.json" "$state/gen/$hash.tmp"; then
@@ -103,6 +104,7 @@ generation() {
       die "rendering failed; nothing was changed"
     fi
     cp "$work/spec.json" "$state/gen/$hash.tmp/spec.json"
+    echo "$build" > "$state/gen/$hash.tmp/build"   # which build rendered it (theme refresh)
     mv -T "$state/gen/$hash.tmp" "$state/gen/$hash"
   fi
   touch "$state/gen/$hash"   # last used, for gc
@@ -146,6 +148,9 @@ current_name() {
   [ -n "$n" ] || die "the current theme has no name (it came from theme apply): theme set <theme> first"
   echo "$n"
 }
+# the build a generation comes from: its target list and themes (both store paths, so a rebuild that changes
+# either changes this)
+build="$THEME_TARGETS $THEME_THEMES"
 payload_of() { jq -n --arg n "$1" '{name: $n}' > "$work/payload.json"; }
 switch() { resolve "$1" && g=$(generation) && activate "$g"; }
 
@@ -213,6 +218,17 @@ case ${1:-} in
         elif type == "array" then "[ " + (map(nix) | join(" ")) + " ]"
         elif type == "string" then tojson else tostring end;
       "theme.themes.\($n | key) = \(nix);"' "$tweakdir/$n.json" ;;
+  refresh)
+    # at login (theme-refresh.service): render the current theme again if the build changed since it was
+    # rendered, so a rebuild never leaves the desktop on an old rendering. The build's own default is current.
+    cur=$(readlink -f "$state/current" 2> /dev/null) || exit 0
+    case $cur in /nix/store/*) exit 0 ;; esac
+    [ "$(cat "$cur/build" 2> /dev/null)" != "$build" ] || exit 0
+    n=$(jq -r '.name // ""' "$cur/spec.json")
+    if [ -n "$n" ] && exists "$n"; then payload_of "$n"
+    else jq '.palette + {source: .source}' "$cur/spec.json" > "$work/payload.json"; fi
+    note "the build changed since this theme was rendered: rendering it again"
+    switch "$work/payload.json" ;;
   gc) gc ;;
   status)
     [ -e "$state/status.json" ] || die "no switch yet"
@@ -262,5 +278,5 @@ case ${1:-} in
     [ -e "$userdir/$2.json" ] || die "no theme of yours called $2 (theme new $2)"
     "${EDITOR:-nvim}" "$userdir/$2.json"
     exec "$0" validate "$2" ;;
-  *) die "usage: theme set <theme>|-, apply <file>|-, back, reset, show <theme>, slots [<target>], validate [<theme>], list [--json], new <name> [--from <theme>], edit <name>, tweak <json>|-|--clear [<theme>], export [<theme>], status [--json], get, gc" ;;
+  *) die "usage: theme set <theme>|-, apply <file>|-, back, reset, show <theme>, slots [<target>], validate [<theme>], list [--json], new <name> [--from <theme>], edit <name>, tweak <json>|-|--clear [<theme>], export [<theme>], status [--json], refresh, get, gc" ;;
 esac

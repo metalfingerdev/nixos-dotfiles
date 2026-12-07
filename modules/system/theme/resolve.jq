@@ -31,8 +31,55 @@ def typed($kind; $palette; $where):   # not $type: that would also define a filt
   elif $kind == "colour" then value($palette; $where)
   else . end;
 
-def resolve($themes; $payload): resolve($themes; $payload; {});
-def resolve($themes; $payload; $types):
+# Tokens (docs/theming-contract.md §2, §3): each one's kind, checked here so a filter can trust them.
+def token_kinds: {
+  "type.ui": "text", "type.mono": "text", "type.serif": "text",
+  "type.uiSize": "number", "type.monoSize": "number", "type.terminalSize": "number",
+  "cursor.theme": "text", "cursor.size": "number", "icons": "text", "gtk": "text",
+  "shape.radius": "number", "shape.roundingPower": "number",
+  "space.gapIn": "number", "space.gapOut": "number", "space.border": "number",
+  "shadow.range": "number", "shadow.power": "number", "shadow.alpha": "number", "shadow.offset": "pair",
+  "motion.curve": "curve", "motion.speed": "number", "motion.style": "text",
+  "pictures.wallpaper": "text", "pictures.avatar": "text", "pictures.logo": "text" };
+# the material kinds each surface can draw, best first; a kind it can't is stepped down to the next it can
+def surface_kinds: {
+  windows: ["liquid", "blur", "translucent", "solid"], windowsInactive: ["liquid", "blur", "translucent", "solid"],
+  island: ["liquid", "blur", "translucent", "solid"], cards: ["translucent", "solid"],
+  terminal: ["blur", "translucent", "solid"], lock: ["blur", "translucent", "solid"], greeter: ["blur", "translucent", "solid"] };
+def kind_order: ["liquid", "blur", "translucent", "solid"];
+def checked($kind; $where):
+  if $kind == "number" then (if type == "number" then . else error("\($where): \(tojson) is not a number") end)
+  elif $kind == "text" then (if type == "string" then . else error("\($where): \(tojson) is not text") end)
+  elif $kind == "pair" then (if type == "array" and length == 2 and all(.[]; type == "number") then . else error("\($where): \(tojson) is not [x, y]") end)
+  elif $kind == "curve" then (if type == "array" and length == 4 and all(.[]; type == "number") then . else error("\($where): \(tojson) is not [x1, y1, x2, y2]") end)
+  else . end;
+def material($m; $palette; $where):
+  ($m.kind // error("\($where): no kind (solid, translucent, blur or liquid)")) as $k
+  | if (kind_order | index($k)) == null then error("\($where).kind: \($k | tojson) is not solid, translucent, blur or liquid") else . end
+  | { kind: $k,
+      opacity: (if $k == "solid" then 1 else ($m.opacity // 1 | checked("number"; "\($where).opacity")) end),
+      blur: ($m.blur // 0 | checked("number"; "\($where).blur")),
+      tint: (($m.tint // "@surface") | value($palette; "\($where).tint")),
+      tintAlpha: ($m.tintAlpha // 0 | checked("number"; "\($where).tintAlpha")),
+      preset: ($m.preset // "pomme" | checked("text"; "\($where).preset")) };
+# A theme's tokens, every one present and of its kind, materials completed, each surface the material it gets
+def tokens($t; $palette; $where):
+  reduce (token_kinds | to_entries[]) as $e ($t;
+    ($e.key | split(".")) as $path
+    | (getpath($path) // error("\($where): tokens.\($e.key) is missing (docs/theming-contract.md)")) as $v
+    | setpath($path; $v | checked($e.value; "\($where): tokens.\($e.key)")))
+  | .pictures.lock //= .pictures.wallpaper | .pictures.greeter //= .pictures.wallpaper
+  | (.materials // error("\($where): tokens.materials is missing")) as $ms
+  | .materials = ($ms | with_entries(.key as $n | .value |= material(.; $palette; "\($where): tokens.materials.\($n)")))
+  | .materials as $done
+  | .surfaces = (surface_kinds | with_entries(.key as $s | .value as $can
+      | (($t.surfaces // {})[$s] // error("\($where): tokens.surfaces.\($s) is missing")) as $name
+      | ($done[$name] // error("\($where): tokens.surfaces.\($s): no material \($name | tojson)")) as $m
+      | .value = ($m + { name: $name,
+          kind: ([kind_order[(kind_order | index($m.kind)):][] | select(. as $k | $can | index($k))] | first) })));
+
+def resolve($themes; $payload): resolve($themes; $payload; {}; "");
+def resolve($themes; $payload; $types; $default):
   ($payload.name // "") as $asked
   | (if $asked != "" and $themes[$asked] != null then $asked
      elif $themes["_generated"] != null then "_generated" else null end) as $n
@@ -43,20 +90,26 @@ def resolve($themes; $payload; $types):
      "onSecondary", "text", "dim", "outline", "good", "warn", "bad"] as $keep
   | ($payload | with_entries(select(.key as $k | $keep | index($k)))) as $sent
   | (if $sent.surface then $sent
-     else ([$ch[] | $themes[.].roles // empty] | first
+     else ([$ch[] | $themes[.].roles // empty] | last
            // error("theme \($asked): no palette: it must extend a preset, or a producer must send one")) end) as $base
   | reduce ($ch[] as $t | $themes[$t].palette // {} | to_entries[] | . + {theme: $t}) as $o ($base;
       . as $p | .[$o.key] = ($o.value | value($p; "theme \($o.theme): palette.\($o.key)")))
   | . as $palette
   | (reduce ($ch[] | $themes[.].apps // {}) as $a ({}; . * $a)) as $apps
+  # tokens base to leaf; a palette sent without a theme takes the default theme's
+  | ([$ch[] | $themes[.].tokens // empty]
+     | if length > 0 then . elif $default != "" and $themes[$default] then [chain($themes; $default)[] | $themes[.].tokens // empty] else [] end
+     | reduce .[] as $t ({}; . * $t)) as $rawTokens
+  | tokens($rawTokens; $palette; "theme \($n // $default)") as $tokens
   | { name: $asked,
       label: ([$ch[] | $themes[.].label // empty] | last // $asked),
       source: ($payload.source // ([$ch[] | $themes[.].source // empty] | last) // (if $asked != "" then "preset" else "custom" end)),
       chain: $ch,
       palette: $palette,
+      tokens: $tokens,
       tweaks: ($apps | with_entries(.key as $app | .value |= with_entries(.key as $slot
         | .value |= typed($types[$app][$slot]; $palette; "theme \($n): apps.\($app).\($slot)")))) };
 
 # slot types per target, from the target list when one is given
 (if $ARGS.named.targets then ($ARGS.named.targets[0] | map({(.name): (.slots // {})}) | add // {}) else {} end) as $types
-| resolve($themes[0]; $payload[0]; $types)
+| resolve($themes[0]; $payload[0]; $types; ($ARGS.named.default // ""))

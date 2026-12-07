@@ -11,10 +11,15 @@ targets=$(grep -o '/nix/store/[^ }]*theme-targets.json' "$theme" | head -1)
 shipped=$(grep -o '/nix/store/[^ }]*-themes.json' "$theme" | head -1)
 jq --arg h "$t/home" 'map(if (.path | startswith("/")) then .path = ("~/abs" + .path) else . end)' "$targets" > "$t/targets.json"
 # nord and rose: palettes kept for the tests (fixtures.json), not shipped
-jq --slurpfile f "$(dirname "$0")/fixtures.json" '. + $f[0] | .nord.apps.kitty.color1 = "#ff5555"
+jq --slurpfile f "$(dirname "$0")/fixtures.json" '. + $f[0] | .nord.tokens = .mocha.tokens | .rose.tokens = .mocha.tokens
+    | .nord.apps.kitty.color1 = "#ff5555"
     | .mine = {label: "Mine", extends: "nord", palette: {bad: "mix(@bad,#ffffff,0.2)"}, apps: {kitty: {cursor: "@warn", colr1: "#000000"}}}
     | .loopa = {extends: "loopb"} | .loopb = {extends: "loopa"}
-    | .badhex = {extends: "nord", apps: {kitty: {color2: "red"}}}' "$shipped" > "$t/themes.json"
+    | .badhex = {extends: "nord", apps: {kitty: {color2: "red"}}}
+    | .ownroles = {extends: "nord", roles: (.rose.roles)}
+    | .badtoken = {extends: "nord", tokens: {shape: {radius: "big"}}}
+    | .nomaterial = {extends: "nord", tokens: {surfaces: {island: "nothing"}}}
+    | .liquidcards = {extends: "nord", tokens: {materials: {g: {kind: "liquid", opacity: 0.7}}, surfaces: {cards: "g", terminal: "g"}}}' "$shipped" > "$t/themes.json"
 chmod 444 "$t/themes.json"   # read-only, as the store's is
 state=$t/home/.local/state/theme
 th() { env HOME="$t/home" THEME_STATE="$state" THEME_USER_DIR="$t/home/.local/share/theme/themes" THEME_TWEAKS="$t/home/.local/share/theme/tweaks" EDITOR=true THEME_NO_RELOAD=1 THEME_TARGETS="${TG:-$t/targets.json}" \
@@ -91,6 +96,29 @@ check "tweak: a broken one is refused, the file kept" '! th tweak "{\"apps\": {\
 check "export: Nix for the user module" '[ "$(th export nord)" = "theme.themes.nord = { apps = { kitty = { color5 = \"#0a0b0c\"; }; }; };" ]'
 th tweak '{"apps": {"kitty": {"color5": null}}}' 2> /dev/null
 check "tweak: null removes it (and the empty file)" '[ ! -e "$tw" ] && ! grep -qx "color5 #0a0b0c" "$state/current/kitty.conf"'
+
+# tokens (docs/theming-contract.md)
+th set nord 2> /dev/null
+check "tokens: kitty's font from type.mono" 'grep -qx "font_family $(jq -r .mocha.tokens.type.mono "$t/themes.json")" "$state/current/kitty.conf"'
+check "tokens: an app exception still wins (nord's color1)" 'grep -qx "color1 #ff5555" "$state/current/kitty.conf"'
+check "tokens: a bad kind is refused" '! th set badtoken 2> "$t/err" && grep -q "tokens.shape.radius" "$t/err"'
+check "tokens: a surface naming no material is refused" '! th set nomaterial 2> "$t/err" && grep -q "no material" "$t/err"'
+th set liquidcards 2> /dev/null
+check "materials: a kind a surface can't draw steps down (cards: liquid -> translucent)" '[ "$(th get | jq -r .tokens.surfaces.cards.kind)" = translucent ] && [ "$(th get | jq -r .tokens.surfaces.terminal.kind)" = blur ]'
+check "materials: the island takes the cards' opacity" '[ "$(jq -r ".values[\"island.surfaceAlpha\"]" "$state/current/island.json")" = 0.7 ]'
+th set ownroles 2> /dev/null
+check "extends: a theme's own roles beat its base's" '[ "$(th get | jq -r .palette.primary)" = "$(jq -r .rose.roles.primary "$t/themes.json")" ]'
+th set nord 2> /dev/null
+th tweak '{"tokens": {"shape": {"radius": 3}}}' 2> /dev/null
+check "tweak: a token, for every app (Hyprland's rounding)" 'grep -q "rounding = 3," "$state/current/hyprland.lua"'
+th tweak --clear nord 2> /dev/null
+# refresh: a generation from another build is rendered again, one from this build left alone
+gen=$(readlink -f "$state/current")
+th refresh 2> "$t/err"
+check "refresh: this build's generation is left alone" '[ "$(readlink -f "$state/current")" = "$gen" ] && [ ! -s "$t/err" ]'
+echo "an older build" > "$gen/build"
+th refresh 2> "$t/err"
+check "refresh: an older build's is rendered again" 'grep -q "rendering it again" "$t/err" && [ "$(cat "$(readlink -f "$state/current")/build")" != "an older build" ]'
 
 # a reload spanning lines runs whole (only a fake target, so nothing live is touched)
 jq '[.[] | select(.name == "kitty") | .reload = "a=1\nb=2\n[ \"$a$b\" = 12 ] && touch \"$HOME/reloaded\""]' "$t/targets.json" > "$t/reload.json"

@@ -73,12 +73,19 @@ A switch reloads only the apps whose file changed.
 
 ## Tuning a theme: three levels
 
-A theme is a palette plus tweaks. Values are `#rrggbb`, `@role` (one of the palette's roles, so the tweak
-still follows the theme) or `mix(a,b,t)` (t from 0 to 1, a and b any such value).
+A theme is a palette, its tokens and a few per-app exceptions ([the contract](theming-contract.md)). Colours
+are `#rrggbb`, `@role` (one of the palette's roles, so the tweak still follows the theme) or `mix(a,b,t)`
+(t from 0 to 1, a and b any such value).
 
 1. **A role**, and every app follows: `palette.bad = "#bf616a"`.
-2. **One app**: tweak only kitty, leaving Neovim and GTK alone.
+2. **A token**, and every app that uses it follows: `tokens.shape.radius = 6` rounds Hyprland's windows, the
+   island and Neovim's floats alike; `tokens.surfaces.island = "matte"` makes the island solid.
 3. **One slot of one app**: kitty's `color1`, Hyprland's `active_border` (`theme slots` lists them all).
+
+```sh
+theme tweak '{"tokens": {"shape": {"radius": 6}}}'         # the current theme's corners, everywhere
+theme tweak '{"tokens": {"surfaces": {"island": "matte"}}}' # its island, solid (a material it names)
+```
 
 ### Example: kitty's red on Marin, in Nix
 

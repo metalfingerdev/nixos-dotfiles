@@ -1,6 +1,6 @@
-# The lock screen's, the login screen's and the profile picture a theme names, as the island's settings keys,
-# like theme.jq. A lock picture it doesn't name is its wallpaper (the island's default for an empty one).
-{ "lock.image": "lock", "lock.greeterImage": "greeter", "lock.avatar": "avatar" } as $keys
-| [$keys | to_entries[] | select(($tweaks[.value] // "") != "")] as $set
-| { values: ($set | map({(.key): $tweaks[.value]}) | add // {}),
-    slots: ($set | map({(.key): "pictures.\(.value)"}) | add // {}) }
+import "colour" as c;
+# The lock screen's, the login screen's and the profile picture: the tokens' pictures (lock and login default
+# to the wallpaper), each overridable by its slot; as the island's settings keys, like theme.jq.
+{ "lock.image": ["lock", $tokens.pictures.lock], "lock.greeterImage": ["greeter", $tokens.pictures.greeter],
+  "lock.avatar": ["avatar", $tokens.pictures.avatar] }
+| { values: map_values(c::slot($tweaks; .[0]; .[1])), slots: map_values("pictures.\(.[0])") }

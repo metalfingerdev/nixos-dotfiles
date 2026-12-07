@@ -9,18 +9,14 @@
   flake.modules.nixos.gtk = { config, lib, pkgs, ... }:
     let
       dark = config.theme.colours.dark;
-      # The desktop's look when a theme sets none of it, in one place: the filter (desktop.jq) gets these as
-      # its defaults, and the build's settings below are the default theme's own look over them.
-      defaults = {
-        gtk_theme = if dark then "adw-gtk3-dark" else "adw-gtk3"; icon_theme = "Adwaita"; cursor_theme = "macOS";
-        cursor_size = 24; font = "Inter 11"; mono_font = "JetBrains Mono 10"; document_font = "Source Serif 4 11";
+      # the build's fixed settings: the default theme's own desktop look (its tokens)
+      t = config.theme.defaultTokens;
+      look = {
+        gtk_theme = if t.gtk != "palette" then t.gtk else if dark then "adw-gtk3-dark" else "adw-gtk3";
+        icon_theme = t.icons; cursor_theme = t.cursor.theme; cursor_size = t.cursor.size;
+        font = "${t.type.ui} ${toString t.type.uiSize}"; mono_font = "${t.type.mono} ${toString t.type.monoSize}";
+        document_font = "${t.type.serif} ${toString t.type.uiSize}";
       };
-      look = defaults // (config.theme.defaultApps.desktop or { });
-      desktopFilter = pkgs.writeText "desktop.jq" ''
-        import "colour" as c;
-        ${builtins.toJSON (lib.removeAttrs defaults [ "gtk_theme" ])} as $defaults
-        | ${builtins.readFile ./desktop.jq}
-      '';
       settings = lib.generators.toINI { } {
         Settings = {
           gtk-theme-name = look.gtk_theme;
@@ -70,7 +66,7 @@
       };
       # GTK theme, icons, cursor and fonts (desktop.jq), set live through dconf (and Hyprland's cursor)
       theme.targets.desktop = {
-        filter = desktopFilter;
+        filter = ./desktop.jq;
         file = "desktop.json";
         slots = {
           gtk_theme = "text"; icon_theme = "text"; cursor_theme = "text"; cursor_size = "number";

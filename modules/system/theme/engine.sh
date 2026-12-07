@@ -4,7 +4,8 @@
 #
 #   theme-engine resolve <themes.json> <payload.json> [<targets.json>]   the resolved spec, on stdout; with
 #                                                           the targets, each tweak checked against its slot's type
-#   theme-engine render <targets.json> <spec.json> <dir>   every target's file into <dir>; fails on any error
+#   theme-engine render <targets.json> <spec.json> <dir>   every target's file into <dir> (each filter gets the
+#                                                           palette, $tweaks and $tokens); fails on any error
 #                                                           or empty output, so a broken theme renders nothing
 #   theme-engine check <targets.json> <spec.json>          tweaks for unknown targets or slots, on stderr
 
@@ -14,9 +15,9 @@ case ${1:-} in
   resolve)
     [ $# -eq 3 ] || [ $# -eq 4 ] || usage
     if [ $# -eq 4 ]; then
-      jq -n -L "$THEME_LIB" --slurpfile themes "$2" --slurpfile payload "$3" --slurpfile targets "$4" -f "$THEME_RESOLVE"
+      jq -n -L "$THEME_LIB" --arg default "${THEME_DEFAULT_NAME:-}" --slurpfile themes "$2" --slurpfile payload "$3" --slurpfile targets "$4" -f "$THEME_RESOLVE"
     else
-      jq -n -L "$THEME_LIB" --slurpfile themes "$2" --slurpfile payload "$3" -f "$THEME_RESOLVE"
+      jq -n -L "$THEME_LIB" --arg default "${THEME_DEFAULT_NAME:-}" --slurpfile themes "$2" --slurpfile payload "$3" -f "$THEME_RESOLVE"
     fi ;;
   render)
     [ $# -eq 4 ] || usage
@@ -25,11 +26,12 @@ case ${1:-} in
     palette=$(mktemp)
     trap 'rm -f "$palette"' EXIT
     jq '.palette' "$spec" > "$palette"
+    tokens=$(jq -c '.tokens' "$spec")
     jq -c '.[]' "$targets" | while read -r t; do
       name=$(jq -r .name <<< "$t")
       file=$(jq -r .file <<< "$t")
       tweaks=$(jq -c --arg n "$name" '.tweaks[$n] // {}' "$spec")
-      if ! jq -r -L "$THEME_LIB" --argjson tweaks "$tweaks" -f "$(jq -r .filter <<< "$t")" "$palette" > "$out/$file"; then
+      if ! jq -r -L "$THEME_LIB" --argjson tweaks "$tweaks" --argjson tokens "$tokens" -f "$(jq -r .filter <<< "$t")" "$palette" > "$out/$file"; then
         echo "theme: $name failed to render" >&2
         exit 1
       fi

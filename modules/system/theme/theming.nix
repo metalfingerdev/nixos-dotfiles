@@ -39,12 +39,14 @@
           jq --arg n "$n" --arg dir "${inputs.themes.lib.dir "$n"}" \
             '{($n): (del(.packages, .fonts)
                | if .roles then .roles = ({label: .label} + .roles) else . end
-               | if .apps then .apps |= walk(if type == "string" and startswith("./") then $dir + .[1:] else . end) else . end)}' "$f"
+               | (if .apps then .apps |= walk(if type == "string" and startswith("./") then $dir + .[1:] else . end) else . end)
+               | (if .tokens.pictures then .tokens.pictures |= map_values(if startswith("./") then $dir + .[1:] else . end) else . end))}' "$f"
         done | jq -s --slurpfile o ${overrides} 'add * $o[0]' > $out
       '';
       # The baked default (theme.palette), and every shipped theme resolved and rendered through every target:
       # a theme or filter that fails, or renders nothing, fails the build, not a live switch.
       rendered = pkgs.runCommand "theme-default" { nativeBuildInputs = [ pkgs.jq engine ]; } ''
+        export THEME_DEFAULT_NAME=${cfg.palette}
         # the default, laid out as a generation (the seed of ~/.local/state/theme/current)
         d=$out/share/theme/default
         mkdir -p $d $out/share/theme/themes
@@ -94,6 +96,7 @@
               roles = lib.mkOption { type = lib.types.nullOr (lib.types.attrsOf (lib.types.either lib.types.str lib.types.bool)); default = null; description = "A whole palette (the 14 roles and dark) replacing its own, as a recolour from the island's accent or wallpaper exports."; };
               source = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; description = "Where its roles came from (accent, wallpaper), for the island."; };
               palette = lib.mkOption { type = lib.types.attrsOf lib.types.str; default = { }; description = "Role overrides: #rrggbb, @role or mix(a,b,t)."; };
+              tokens = lib.mkOption { type = lib.types.attrs; default = { }; description = "Token values (docs/theming-contract.md §2), merged over the theme's."; };
               apps = lib.mkOption {
                 type = lib.types.attrsOf (lib.types.attrsOf (lib.types.oneOf [ lib.types.str lib.types.int lib.types.float ]));
                 default = { };
@@ -132,11 +135,11 @@
             };
           }));
         };
-        defaultApps = lib.mkOption {
+        defaultTokens = lib.mkOption {
           type = lib.types.attrs;
           readOnly = true;
-          default = lib.recursiveUpdate (shipped.${cfg.palette}.apps or { }) (lib.filterAttrs (_: v: v != { }) (cfg.themes.${cfg.palette}.apps or { }));
-          description = "The default theme's own tweaks (the themes repo's, then theme.themes'; not what it extends), for settings fixed at build time.";
+          default = lib.recursiveUpdate (shipped.${cfg.palette}.tokens or { }) (cfg.themes.${cfg.palette}.tokens or { });
+          description = "The default theme's tokens (the themes repo's, then theme.themes'; not what it extends), for settings fixed at build time (docs/theming-contract.md).";
         };
         keep = lib.mkOption { type = lib.types.ints.unsigned; default = 5; description = "Generations kept besides the current and previous one."; };
         colours = lib.mkOption {
@@ -156,6 +159,16 @@
       config = {
         warnings = unknown;
         environment.systemPackages = [ theme rendered ];
+        # a rebuild that changed how a theme renders re-renders the current one at the next login (theme refresh)
+        systemd.user.services.theme-refresh = {
+          description = "Render the current theme again if the build changed";
+          wantedBy = [ "graphical-session.target" ];
+          after = [ "graphical-session.target" ];
+          partOf = [ "graphical-session.target" ];
+          # its reloads call hyprctl, dconf and quickshell, as a login shell has them
+          path = [ "/run/wrappers" "/run/current-system/sw" ];
+          serviceConfig = { Type = "oneshot"; ExecStart = "${theme}/bin/theme refresh"; };
+        };
         environment.pathsToLink = [ "/share/theme" ];
         # ~/.local/state/theme/current starts at the build's default (a path that follows rebuilds) and is only
         # created when missing; the paths apps read as a link always point into it
