@@ -238,11 +238,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796637222,
-        "narHash": "sha256-T4UKNS9nqsxjRPRCQKXk/F0rtm5lIqaofB8bSS+ZvWI=",
+        "lastModified": 1796652925,
+        "narHash": "sha256-UDSgyQAp4cuo0fjRoy/7NTFjNr14L1SQzhzbpgUjHf4=",
         "owner": "metalfingerdev",
         "repo": "quickshell",
-        "rev": "338bda168d9bd0e37845484647c3f169ea8bf420",
+        "rev": "99aa465b0bbda250ba1f3a9ed62f22d9a09126c6",
         "type": "github"
       },
       "original": {
@@ -317,11 +317,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796626361,
-        "narHash": "sha256-+npERB8iau33DQufca+/ZLsyTMcJFnVCz5Ag6NBvuiA=",
+        "lastModified": 1796652925,
+        "narHash": "sha256-CrPiYy8kuc9bwkFHXr/QsNTEpM8KQpE/7ISCjvZ82sM=",
         "owner": "metalfingerdev",
         "repo": "themes",
-        "rev": "24e8d59a73d03def773bb3717e7f60e72fb70413",
+        "rev": "c8f2f44cc647240face5a3fc4c3ea2ded540b87d",
         "type": "github"
       },
       "original": {
@@ -357,11 +357,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796491101,
-        "narHash": "sha256-Nb/LioL0u/xNIU3IXDJhkwU6KZRaHR0cPG1Q+5SputE=",
+        "lastModified": 1796652548,
+        "narHash": "sha256-WNdJZW1xh7AJNJM15JQmTyl8O7/4pqGGIPfYi0Ls5yk=",
         "owner": "metalfingerdev",
         "repo": "yazi",
-        "rev": "e81ef0f29254a1cec4bddc3484d39e9e1e633a63",
+        "rev": "51b9c90f19f4ef858a6604d23b7e0aa0f68146c5",
         "type": "github"
       },
       "original": {
