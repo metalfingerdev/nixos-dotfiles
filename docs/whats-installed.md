@@ -90,7 +90,7 @@ How the desktop pieces work together: [The desktop](desktop.md).
 
 ### theme
 
-`modules/system/theme/`: the marin look, and the theme every app's colours follow
+`modules/system/theme/`: the theme engine and the looks; every app's look follows the theme ([the contract](theming-contract.md))
 ([ADR 0002](adr/0002-theming.md)).
 
 | Module | File | What it sets |
@@ -114,7 +114,7 @@ and the login screen. kitty, Hyprland, Neovim, VS Code and the island change at 
 | `kitty` | The kitty terminal, wrapped with the kitty repo's config |
 | `shell` | zsh (everyone's shell) with aliases: `rebuild`, `boot`, `build`, `try`, `clean` (see [Everyday use](everyday.md)), `v`, `lg`, `nsh`, `cat` as bat, `ls` as lsd, and `btw`, a canary that only exists if this shell config applied; autosuggestions, highlighting, carapace completions, the oh-my-posh prompt (catppuccin_mocha) and nix-your-shell. They leave out `#omen`, so they build whichever host they run on. Also direnv with nix-direnv, fzf (Ctrl-R), zoxide (`z`), bat, ripgrep, fd, tree, sqlite, uv and shellcheck; history ignores duplicates and lines starting with a space |
 | `yazi` | The yazi file manager, opening text in Neovim, config from the yazi repo |
-| `fastfetch` | fastfetch wrapped with its config and the Marin logo (`assets/fastfetch`) |
+| `fastfetch` | fastfetch wrapped with its config; its logo is the theme's (`pictures.logo`), the Marin GIF in `assets/fastfetch` without one |
 | `utils` | `brightnessctl`, `playerctl` (media keys), `libnotify` (`notify-send`), `grimblast` (screenshots), `usbutils`, Thunar, `p7zip`, `btop`, `file`, `jq`, `xclip` |
 
 ## development

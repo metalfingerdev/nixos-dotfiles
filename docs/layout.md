@@ -105,7 +105,7 @@ A group is just a module that imports others:
 | `modules/system/core/` | what every machine needs, split into `bootloader.nix`, `nix.nix`, `etc-nixos.nix`, with `default.nix` grouping them as `core` |
 | `modules/system/desktop/` | `desktop`: core plus everything for the graphical session |
 | `modules/system/<name>/` | one system service each: audio, network, bluetooth, power, usb, sshd, secure-boot, session, nix-ld, auto-upgrade, zram |
-| `modules/system/theme/` | the marin look, system-wide: cursor, gtk, qt and fonts |
+| `modules/system/theme/` | the theme engine, the looks it installs, and the build's defaults (cursor, GTK, Qt, fonts) from the default theme |
 | `modules/bundles/<name>/` | bundles of features: terminal, development, apps, media, editing, gaming, agent, ai |
 | `modules/features/<name>/` | one app or tool each, with any small files it needs beside it (e.g. the Hyprland plugin patch) |
 | `modules/drivers/<name>/` | GPU drivers, one per card: radeon-vega-cezanne, geforce-gtx-1650-mobile, amd2nvidia-gpu-offload |
